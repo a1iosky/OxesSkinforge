@@ -42,7 +42,7 @@
       "provider": "github",
       "owner": "a1ioski",
       "repo": "OxesSkinforge",
-      "draft": false
+      "releaseType": "release"
     },
     "artifactName": "${productName}-${os}.${ext}"
   },
