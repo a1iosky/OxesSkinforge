@@ -8,7 +8,6 @@ const previewCanvas = document.getElementById('previewCanvas');
 const previewCtx = previewCanvas.getContext('2d');
 const wrapper = document.getElementById('canvas-wrapper');
 const editorContainer = document.getElementById('editor-container');
-const selectionBox = document.getElementById('selection-box');
 const paletteContainer = document.getElementById('color-palette');
 const currentColorDisplay = document.getElementById('currentColorDisplay');
 
@@ -49,17 +48,8 @@ let history = [], historyStep = -1;
 let startPanX = 0, startPanY = 0, initialPanX = 0, initialPanY = 0;
 let lastX = null, lastY = null;
 
-let selection = null, selectStartX = 0, selectStartY = 0;
-const floatingCanvas = document.createElement('canvas'); 
-const floatingCtx = floatingCanvas.getContext('2d');
-let isFloating = false, transformAction = null, transformStart = {x: 0, y: 0}, originalSelection = null;
-const clipboardCanvas = document.createElement('canvas');
-const clipboardCtx = clipboardCanvas.getContext('2d');
-let hasClipboard = false, clipboardPosition = { x: 0, y: 0 }; 
-let floatingOrigin = null, isImported = false;
 
 ctx.imageSmoothingEnabled = false; previewCtx.imageSmoothingEnabled = false;
-floatingCtx.imageSmoothingEnabled = false; clipboardCtx.imageSmoothingEnabled = false;
 
 const colorArea = document.getElementById('colorArea');
 const colorStrip = document.getElementById('colorStrip');
@@ -143,8 +133,8 @@ function createNewTab(w = 64, h = 64, name = null, initialImage = null, filePath
 }
 
 function switchTab(id) {
+    const currentTab = tabs.find(t => t.id === activeTabId);
     if (activeTabId && activeTabId !== 'home') {
-        commitSelection(); const currentTab = tabs.find(t => t.id === activeTabId);
         if (currentTab) { currentTab.canvasData = canvas.toDataURL(); currentTab.zoomLevel = zoomLevel; currentTab.panX = panX; currentTab.panY = panY; currentTab.history = [...history]; currentTab.historyStep = historyStep; }
     }
     activeTabId = id; const tab = tabs.find(t => t.id === id); if(!tab) return;
@@ -168,7 +158,6 @@ function switchTab(id) {
         
         canvas.width = tab.width; canvas.height = tab.height; previewCanvas.width = tab.width; previewCanvas.height = tab.height;
         zoomLevel = tab.zoomLevel; panX = tab.panX; panY = tab.panY; history = [...tab.history]; historyStep = tab.historyStep;
-        ctx.imageSmoothingEnabled = false; previewCtx.imageSmoothingEnabled = false; ctx.globalCompositeOperation = 'source-over'; clearSelection();
         const img = new Image(); img.onload = () => { ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.drawImage(img, 0, 0); applyZoom(); update3DModel(); }; img.src = tab.canvasData;
     }
     renderTabs();
@@ -224,7 +213,6 @@ ipcRenderer.on('request-app-close', async () => {
 
 async function saveActiveTab() {
     if (activeTabId === 'home') return false; const tab = tabs.find(t => t.id === activeTabId); if (!tab) return false;
-    commitSelection(); 
     let targetPath = tab.filePath;
     if (!targetPath) { targetPath = await ipcRenderer.invoke('save-file-dialog', tab.name); if (!targetPath) return false; }
     const success = await ipcRenderer.invoke('save-file-data', targetPath, canvas.toDataURL());
@@ -294,9 +282,6 @@ if(document.getElementById('file-import-input')) document.getElementById('file-i
     reader.onload = (event) => {
         const img = new Image();
         img.onload = () => {
-            setTool('select'); commitSelection(); selection = { x: 0, y: 0, w: img.width, h: img.height }; floatingOrigin = { ...selection }; isImported = true;
-            floatingCanvas.width = selection.w; floatingCanvas.height = selection.h; floatingCtx.imageSmoothingEnabled = false; floatingCtx.clearRect(0, 0, selection.w, selection.h); floatingCtx.drawImage(img, 0, 0);
-            isFloating = true; selectionBox.className = 'marching-ants'; updateSelectionBoxUI(); previewCtx.clearRect(0, 0, previewCanvas.width, previewCanvas.height); previewCtx.drawImage(floatingCanvas, selection.x, selection.y, selection.w, selection.h);
             document.getElementById('file-import-input').value = ''; 
         }; img.src = event.target.result;
     }; reader.readAsDataURL(file);
@@ -311,9 +296,6 @@ window.addEventListener('paste', (e) => {
             reader.onload = (event) => {
                 const img = new Image();
                 img.onload = () => {
-                    setTool('select'); commitSelection(); selection = { x: 0, y: 0, w: img.width, h: img.height }; floatingOrigin = { ...selection }; isImported = true;
-                    floatingCanvas.width = selection.w; floatingCanvas.height = selection.h; floatingCtx.imageSmoothingEnabled = false; floatingCtx.clearRect(0, 0, selection.w, selection.h); floatingCtx.drawImage(img, 0, 0);
-                    isFloating = true; selectionBox.className = 'marching-ants'; updateSelectionBoxUI(); previewCtx.clearRect(0, 0, previewCanvas.width, previewCanvas.height); previewCtx.imageSmoothingEnabled = false; previewCtx.drawImage(floatingCanvas, selection.x, selection.y, selection.w, selection.h);
                 }; img.src = event.target.result;
             }; reader.readAsDataURL(blob);
         }
@@ -321,14 +303,6 @@ window.addEventListener('paste', (e) => {
 });
 
 function runMirrorAction() {
-    if (selection) {
-        if (!isFloating) liftSelection();
-        const tempC = document.createElement('canvas'); tempC.width = selection.w; tempC.height = selection.h; 
-        const tempX = tempC.getContext('2d'); tempX.imageSmoothingEnabled = false;
-        tempX.translate(selection.w, 0); tempX.scale(-1, 1); tempX.drawImage(floatingCanvas, 0, 0);
-        floatingCtx.clearRect(0, 0, selection.w, selection.h); floatingCtx.drawImage(tempC, 0, 0);
-        updatePreview({ clientX: undefined });
-    } else {
         if (canvas.width !== 64 || canvas.height !== 64) { alert("Sadece 64x64 Minecraft skinleri tam aynalanabilir!"); return; }
         const tempC = document.createElement('canvas'); tempC.width = 64; tempC.height = 64; 
         const tempX = tempC.getContext('2d'); tempX.imageSmoothingEnabled = false;
@@ -361,35 +335,18 @@ function runMirrorAction() {
         ctx.clearRect(0, 0, 64, 64); ctx.drawImage(tempC, 0, 0);
         saveState(); updatePreview({ clientX: undefined });
     }
-}
 if(document.getElementById('tool-mirror')) document.getElementById('tool-mirror').addEventListener('click', runMirrorAction);
 
-function liftSelection() {
-    if (isFloating || !selection) return;
-    floatingOrigin = { ...selection }; isImported = false; floatingCanvas.width = selection.w; floatingCanvas.height = selection.h; floatingCtx.imageSmoothingEnabled = false;
-    floatingCtx.putImageData(ctx.getImageData(selection.x, selection.y, selection.w, selection.h), 0, 0); ctx.clearRect(selection.x, selection.y, selection.w, selection.h); isFloating = true;
-}
-function commitSelection() {
-    if (selection && isFloating) { ctx.imageSmoothingEnabled = false; ctx.drawImage(floatingCanvas, Math.round(selection.x), Math.round(selection.y), Math.round(selection.w), Math.round(selection.h)); saveState(); }
-    selection = null; isFloating = false; updateSelectionBoxUI(); previewCtx.clearRect(0, 0, previewCanvas.width, previewCanvas.height);
-}
-function clearSelection() {
-    if (isFloating) { floatingCtx.clearRect(0, 0, floatingCanvas.width, floatingCanvas.height); selection = null; isFloating = false; isImported = false; updateSelectionBoxUI(); saveState(); } 
-    else if (selection) { ctx.clearRect(selection.x, selection.y, selection.w, selection.h); selection = null; updateSelectionBoxUI(); saveState(); }
-}
-function updateSelectionBoxUI() {
-    if (!selection) { selectionBox.style.display = 'none'; selectionBox.className = ''; return; }
-    selectionBox.style.display = 'block'; selectionBox.style.left = `${Math.round(selection.x * zoomLevel)}px`; selectionBox.style.top = `${Math.round(selection.y * zoomLevel)}px`; 
-    selectionBox.style.width = `${Math.round(selection.w * zoomLevel)}px`; selectionBox.style.height = `${Math.round(selection.h * zoomLevel)}px`;
-}
-function isPointInSelection(x, y, target) { 
-    if (selectionBox.contains(target) && target !== selectionBox) return true;
-    return x >= selection.x && x < selection.x + selection.w && y >= selection.y && y < selection.y + selection.h;
-}
 
-const toolBtns = { 'brush': document.getElementById('tool-brush'), 'eraser': document.getElementById('tool-eraser'), 'fill': document.getElementById('tool-fill'), 'picker': document.getElementById('tool-picker'), 'select': document.getElementById('tool-select') };
+const toolBtns = {
+    brush: document.getElementById('tool-brush'),
+    eraser: document.getElementById('tool-eraser'),
+    fill: document.getElementById('tool-fill'),
+    picker: document.getElementById('tool-picker'),
+    select: document.getElementById('tool-select')
+};
+
 function setTool(toolName) {
-    if (currentTool === 'select' && toolName !== 'select') commitSelection(); 
     currentTool = toolName;
     Object.values(toolBtns).forEach(btn => btn.classList.remove('active'));
     if(toolBtns[toolName]) toolBtns[toolName].classList.add('active'); 
@@ -400,13 +357,8 @@ Object.keys(toolBtns).forEach(key => { if(document.getElementById(`tool-${key}`)
 window.addEventListener('keydown', (e) => {
     if(activeTabId === 'home') return;
     if (e.ctrlKey && e.key.toLowerCase() === 's') { e.preventDefault(); saveActiveTab(); }
-    else if (e.ctrlKey && e.key.toLowerCase() === 'a') { e.preventDefault(); setTool('select'); commitSelection(); selection = { x: 0, y: 0, w: canvas.width, h: canvas.height }; selectionBox.className = 'marching-ants'; updateSelectionBoxUI(); }
-    else if (e.ctrlKey && e.key.toLowerCase() === 'x') { e.preventDefault(); if (selection) { clipboardCanvas.width = selection.w; clipboardCanvas.height = selection.h; clipboardCtx.imageSmoothingEnabled = false; clipboardPosition = { x: selection.x, y: selection.y }; if (isFloating) { clipboardCtx.drawImage(floatingCanvas, 0, 0); } else { clipboardCtx.putImageData(ctx.getImageData(selection.x, selection.y, selection.w, selection.h), 0, 0); } hasClipboard = true; clearSelection(); } }
-    else if (e.ctrlKey && e.key.toLowerCase() === 'c') { e.preventDefault(); if (selection) { clipboardCanvas.width = selection.w; clipboardCanvas.height = selection.h; clipboardCtx.imageSmoothingEnabled = false; clipboardPosition = { x: selection.x, y: selection.y }; if (isFloating) { clipboardCtx.drawImage(floatingCanvas, 0, 0); } else { clipboardCtx.putImageData(ctx.getImageData(selection.x, selection.y, selection.w, selection.h), 0, 0); } hasClipboard = true; } }
     else if (e.ctrlKey && e.key.toLowerCase() === 'v') { 
-        if (hasClipboard) { e.preventDefault(); setTool('select'); commitSelection(); selection = { x: clipboardPosition.x, y: clipboardPosition.y, w: clipboardCanvas.width, h: clipboardCanvas.height }; floatingOrigin = { ...selection }; isImported = true; floatingCanvas.width = selection.w; floatingCanvas.height = selection.h; floatingCtx.imageSmoothingEnabled = false; floatingCtx.clearRect(0, 0, selection.w, selection.h); floatingCtx.drawImage(clipboardCanvas, 0, 0); isFloating = true; selectionBox.className = 'marching-ants'; updateSelectionBoxUI(); previewCtx.clearRect(0, 0, previewCanvas.width, previewCanvas.height); previewCtx.imageSmoothingEnabled = false; previewCtx.drawImage(floatingCanvas, selection.x, selection.y, selection.w, selection.h); } 
     }
-    else if (e.ctrlKey && e.key.toLowerCase() === 'z' && !e.shiftKey) { e.preventDefault(); if (selection) { if (isFloating) { const moved = selection.x !== floatingOrigin.x || selection.y !== floatingOrigin.y || selection.w !== floatingOrigin.w || selection.h !== floatingOrigin.h; if (moved) { selection = { ...floatingOrigin }; updateSelectionBoxUI(); previewCtx.clearRect(0, 0, previewCanvas.width, previewCanvas.height); previewCtx.imageSmoothingEnabled = false; previewCtx.drawImage(floatingCanvas, selection.x, selection.y, selection.w, selection.h); } else { if (!isImported) { ctx.imageSmoothingEnabled = false; ctx.drawImage(floatingCanvas, floatingOrigin.x, floatingOrigin.y, floatingOrigin.w, floatingOrigin.h); } selection = null; isFloating = false; isImported = false; updateSelectionBoxUI(); previewCtx.clearRect(0, 0, previewCanvas.width, previewCanvas.height); } } else { selection = null; updateSelectionBoxUI(); previewCtx.clearRect(0, 0, previewCanvas.width, previewCanvas.height); } } else { undo(); } }
     else if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'z') { e.preventDefault(); redo(); }
     else if (e.key === 'Escape' && isFullscreen3D) { toggleFullscreen3D(true); }
     else if (e.key.toLowerCase() === 'b') setTool('brush');
@@ -414,7 +366,7 @@ window.addEventListener('keydown', (e) => {
     else if (e.key.toLowerCase() === 'g') setTool('fill');
     else if (e.key.toLowerCase() === 'v') setTool('picker');
     else if (e.key.toLowerCase() === 'm') setTool('select');
-    else if (e.key === 'Delete' && selection) { clearSelection(); }
+    else if (e.key.toLowerCase() === 'm') setTool('select');
 });
 
 const defaultColors = ['#000000', '#1a1c2c', '#5d275d', '#b13e53', '#ef7d57', '#ffcd75', '#a7f070', '#38b764', '#257179', '#29366f', '#3b5dc9', '#41a6f6', '#73eff7', '#f4f4f4', '#94b0c2', '#566c86'];
@@ -433,38 +385,65 @@ if(document.getElementById('addPresetBtn')) document.getElementById('addPresetBt
 
 function applyZoom() {
     if(activeTabId === 'home') return;
-    wrapper.style.width = `${canvas.width * zoomLevel}px`; wrapper.style.height = `${canvas.height * zoomLevel}px`;
-    let bgSize = Math.max(Math.round(zoomLevel * 8), 4); canvas.style.backgroundSize = `${bgSize}px ${bgSize}px`;
-    wrapper.style.transform = `translate(${Math.round(panX)}px, ${Math.round(panY)}px)`; updateSelectionBoxUI(); 
+    if (typeof panX !== 'number') window.panX = 0;
+    if (typeof panY !== 'number') window.panY = 0;
+    wrapper.style.transformOrigin = '0 0';
+    wrapper.style.width = `${canvas.width * zoomLevel}px`;
+    wrapper.style.height = `${canvas.height * zoomLevel}px`;
+    wrapper.style.transform = `translate(${panX}px, ${panY}px)`;
+    let bgSize = Math.max(Math.round(zoomLevel * 8), 4);
+    canvas.style.backgroundSize = `${bgSize}px ${bgSize}px`;
+    if (typeof SelectionManager !== 'undefined' && SelectionManager.renderBox) {
+        SelectionManager.renderBox();
+    }
 }
 
 editorContainer.addEventListener('wheel', (e) => {
-    if(activeTabId === 'home') return; e.preventDefault(); 
+    if (activeTabId === 'home') return;
+    e.preventDefault();
     if (e.ctrlKey) {
-        if (currentTool === 'brush') { if (e.deltaY < 0) { brushSettings.size++; } else { if (brushSettings.size > 1) brushSettings.size--; } if (brushSettings.size > 32) brushSettings.size = 32; settingsBrushSize.value = brushSettings.size; valBrushSize.innerText = brushSettings.size + 'px'; updateSliderThumb(settingsBrushSize, brushSettings.size); } 
-        else if (currentTool === 'eraser') { if (e.deltaY < 0) { eraserSettings.size++; } else { if (eraserSettings.size > 1) eraserSettings.size--; } if (eraserSettings.size > 32) eraserSettings.size = 32; settingsEraserSize.value = eraserSettings.size; valEraserSize.innerText = eraserSettings.size + 'px'; updateSliderThumb(settingsEraserSize, eraserSettings.size); }
+        if (currentTool === 'brush') {
+            if (e.deltaY < 0) brushSettings.size = Math.min(32, brushSettings.size + 1);
+            else brushSettings.size = Math.max(1, brushSettings.size - 1);
+            settingsBrushSize.value = brushSettings.size;
+            valBrushSize.innerText = brushSettings.size + 'px';
+            updateSliderThumb(settingsBrushSize, brushSettings.size);
+        } else if (currentTool === 'eraser') {
+            if (e.deltaY < 0) eraserSettings.size = Math.min(32, eraserSettings.size + 1);
+            else eraserSettings.size = Math.max(1, eraserSettings.size - 1);
+            settingsEraserSize.value = eraserSettings.size;
+            valEraserSize.innerText = eraserSettings.size + 'px';
+            updateSliderThumb(settingsEraserSize, eraserSettings.size);
+        }
         updatePreview(e);
-    } else {
-        const rect = editorContainer.getBoundingClientRect();
-        const mouseX = e.clientX - rect.left - rect.width / 2;
-        const mouseY = e.clientY - rect.top - rect.height / 2;
-        const oldZoom = zoomLevel;
-
-        if (e.deltaY < 0) { zoomLevel *= 1.25; if (zoomLevel > 64) zoomLevel = 64; } 
-        else { zoomLevel /= 1.25; if (zoomLevel < 0.05) zoomLevel = 0.05; }
-        
-        const ratio = zoomLevel / oldZoom;
-        panX = mouseX - (mouseX - panX) * ratio;
-        panY = mouseY - (mouseY - panY) * ratio;
-
-        applyZoom();
-        updatePreview(e);
+        return;
     }
-});
+
+    const oldZoom = zoomLevel;
+    const factor = e.deltaY < 0 ? 1.15 : 1 / 1.15;
+    const nextZoom = Math.max(0.25, Math.min(64, oldZoom * factor));
+    if (nextZoom === oldZoom) return;
+
+    const beforeRect = wrapper.getBoundingClientRect();
+    const px = (e.clientX - beforeRect.left) / oldZoom;
+    const py = (e.clientY - beforeRect.top) / oldZoom;
+
+    zoomLevel = nextZoom;
+    applyZoom();
+
+    const afterRect = wrapper.getBoundingClientRect();
+    const currentScreenX = afterRect.left + px * nextZoom;
+    const currentScreenY = afterRect.top + py * nextZoom;
+
+    panX = (typeof panX === 'number' ? panX : 0) + (e.clientX - currentScreenX);
+    panY = (typeof panY === 'number' ? panY : 0) + (e.clientY - currentScreenY);
+    applyZoom();
+
+    if (typeof updatePreview === 'function') updatePreview(e);
+}, { passive: false });
 
 editorContainer.addEventListener('mousedown', (e) => {
     if(activeTabId === 'home') return;
-    if (e.button === 0 && e.target === editorContainer) { commitSelection(); selection = null; updateSelectionBoxUI(); previewCtx.clearRect(0, 0, previewCanvas.width, previewCanvas.height); }
     if (e.button === 1) { e.preventDefault(); isPanning = true; startPanX = e.clientX; startPanY = e.clientY; initialPanX = panX; initialPanY = panY; editorContainer.style.cursor = 'grabbing'; }
 });
 
@@ -472,17 +451,6 @@ window.addEventListener('mousemove', (e) => {
     if(activeTabId === 'home') return;
     if (isPanning) { panX = Math.round(initialPanX + (e.clientX - startPanX)); panY = Math.round(initialPanY + (e.clientY - startPanY)); applyZoom(); return; }
     const coords = getPixelCoords(e);
-    if (transformAction && selection) {
-        const dx = Math.round(coords.x - transformStart.x); const dy = Math.round(coords.y - transformStart.y);
-        if (transformAction === 'move') { selection.x = Math.round(originalSelection.x + dx); selection.y = Math.round(originalSelection.y + dy); } 
-        else {
-            if (transformAction.includes('r')) selection.w = Math.max(1, originalSelection.w + dx);
-            if (transformAction.includes('b')) selection.h = Math.max(1, originalSelection.h + dy);
-            if (transformAction.includes('l')) { const newW = Math.max(1, originalSelection.w - dx); selection.x = originalSelection.x + (originalSelection.w - newW); selection.w = newW; }
-            if (transformAction.includes('t')) { const newH = Math.max(1, originalSelection.h - dy); selection.y = originalSelection.y + (originalSelection.h - newH); selection.h = newH; }
-        }
-        updateSelectionBoxUI(); updatePreview(e); return;
-    }
     updatePreview(e);
     if (isDrawing && (currentTool === 'brush' || currentTool === 'eraser')) { drawLine(lastX, lastY, coords.x, coords.y); lastX = coords.x; lastY = coords.y; }
 });
@@ -492,17 +460,8 @@ window.addEventListener('mouseup', (e) => {
     if(activeTabId === 'home') return;
     if (e.button === 1) { isPanning = false; editorContainer.style.cursor = 'default'; return; }
     if (e.button !== 0) return;
-    if (transformAction) { transformAction = null; return; }
-    if (currentTool === 'select' && isDrawing) {
-        isDrawing = false; const { x, y } = getPixelCoords(e);
-        if (x === selectStartX && y === selectStartY) { selection = null; updateSelectionBoxUI(); previewCtx.clearRect(0, 0, previewCanvas.width, previewCanvas.height); return; }
-        // BURASI ÇOK ÖNEMLİ: Yüksekliği hesaplarken yanlışlıkla X koordinatını çıkartıyordun! Düzelttim.
-        selection = { x: Math.min(selectStartX, x), y: Math.min(selectStartY, y), w: Math.abs(x - selectStartX) + 1, h: Math.abs(y - selectStartY) + 1 };
-        selectionBox.className = 'marching-ants'; updateSelectionBoxUI(); return;
-    }
     if (isDrawing) { isDrawing = false; saveState(); }
 });
-wrapper.addEventListener('mouseleave', () => { if (!selection) previewCtx.clearRect(0, 0, previewCanvas.width, previewCanvas.height); if (pixelCursor) pixelCursor.style.display = 'none'; });
 
 function getPixelCoords(e) { 
     const rect = canvas.getBoundingClientRect(); 
@@ -550,16 +509,11 @@ function pickColor(x, y) { const pixel = ctx.getImageData(x, y, 1, 1).data; if (
 function useTool(x, y) { if (currentTool === 'brush' || currentTool === 'eraser') applyBrushShape(ctx, x, y, false); }
 function updatePreview(e) {
     if(!e || e.clientX === undefined) return; const { x, y } = getPixelCoords(e); previewCtx.clearRect(0, 0, previewCanvas.width, previewCanvas.height);
-    if (selection && isFloating) { previewCtx.imageSmoothingEnabled = false; previewCtx.drawImage(floatingCanvas, Math.round(selection.x), Math.round(selection.y), Math.round(selection.w), Math.round(selection.h)); }
-    if (currentTool === 'select' && !isDrawing && !transformAction && pixelCursor) { pixelCursor.style.display = 'block'; pixelCursor.style.left = `${x * zoomLevel}px`; pixelCursor.style.top = `${y * zoomLevel}px`; pixelCursor.style.width = `${zoomLevel}px`; pixelCursor.style.height = `${zoomLevel}px`; } else if (pixelCursor) { pixelCursor.style.display = 'none'; }
     if (currentTool === 'brush' || currentTool === 'eraser') { applyBrushShape(previewCtx, x, y, true); }
-    else if (currentTool === 'select' && isDrawing && !transformAction) { selectionBox.className = 'dragging'; selectionBox.style.display = 'block'; selectionBox.style.left = `${Math.min(selectStartX, x) * zoomLevel}px`; selectionBox.style.top = `${Math.min(selectStartY, y) * zoomLevel}px`; selectionBox.style.width = `${(Math.abs(x - selectStartX) + 1) * zoomLevel}px`; selectionBox.style.height = `${(Math.abs(y - selectStartY) + 1) * zoomLevel}px`; }
 }
 wrapper.addEventListener('mousedown', (e) => {
     if(activeTabId === 'home') return;
     if (e.button !== 0) return; const { x, y } = getPixelCoords(e);
-    if (currentTool === 'select') { if (selection && isPointInSelection(x, y, e.target)) { liftSelection(); transformAction = e.target.dataset.dir || 'move'; originalSelection = { ...selection }; transformStart = { x, y }; return; } else { commitSelection(); isDrawing = true; selectStartX = x; selectStartY = y; return; } }
-    commitSelection(); 
     if (currentTool === 'picker') { pickColor(x, y); return; } else if (currentTool === 'fill') { floodFill(x, y, currentColorHex, fillSettings.type); saveState(); return; } 
     isDrawing = true; lastX = x; lastY = y; useTool(x, y);
 });
@@ -666,8 +620,6 @@ window.addEventListener('resize', () => { if (skinViewer && model3dContainer.cla
 
 // --- SİSTEMİ BAŞLAT ---
 switchTab('home');
-window.addEventListener("keydown", (e) => { if (e.key === "Escape") { const m = document.getElementById("new-canvas-modal"); if (m && !m.classList.contains("hidden")) { e.preventDefault(); e.stopPropagation(); m.classList.add("hidden"); } } }, true);
-
 window.addEventListener('keydown', (e) => { if (e.key === 'Escape') { const m = document.getElementById('new-canvas-modal'); if (m && !m.classList.contains('hidden')) { e.preventDefault(); e.stopPropagation(); m.classList.add('hidden'); } } }, true);
 
 
@@ -782,3 +734,1073 @@ initSplitters();
 document.addEventListener('DOMContentLoaded', initSplitters);
 window.addEventListener('load', initSplitters);
 })();
+// === 7-ITEM UX & UI POLISH HOOKS ===
+const closedTabsStack = [];
+
+// 2) Kapatilan sekmeyi kaydetme ve Ctrl+Shift+T ile geri getirme
+if (typeof closeTab === 'function' && !closeTab._wrappedForHistory) {
+    const _origCloseTab = closeTab;
+    closeTab = async function(id, e) {
+        const target = tabs.find(t => t.id === id);
+        let snapshot = null;
+        if (target && !target.isHome) {
+            if (activeTabId === id && typeof canvas !== 'undefined') {
+                target.canvasData = canvas.toDataURL();
+                target.zoomLevel = zoomLevel;
+                target.panX = panX;
+                target.panY = panY;
+                target.history = [...history];
+                target.historyStep = historyStep;
+            }
+            snapshot = {
+                name: target.name,
+                width: target.width,
+                height: target.height,
+                zoomLevel: target.zoomLevel,
+                panX: target.panX,
+                panY: target.panY,
+                history: [...(target.history || [])],
+                historyStep: target.historyStep,
+                canvasData: target.canvasData,
+                filePath: target.filePath,
+                isSaved: target.isSaved
+            };
+        }
+        const beforeCount = tabs.length;
+        await _origCloseTab(id, e);
+        if (snapshot && tabs.length < beforeCount) {
+            closedTabsStack.push(snapshot);
+        }
+    };
+    closeTab._wrappedForHistory = true;
+}
+
+function reopenClosedTab() {
+    const snap = closedTabsStack.pop();
+    if (!snap) return;
+    const restoredId = Date.now() + Math.floor(Math.random() * 1000);
+    const restoredTab = {
+        id: restoredId,
+        name: snap.name,
+        width: snap.width,
+        height: snap.height,
+        zoomLevel: snap.zoomLevel,
+        panX: snap.panX,
+        panY: snap.panY,
+        history: snap.history && snap.history.length ? [...snap.history] : (snap.canvasData ? [snap.canvasData] : []),
+        historyStep: typeof snap.historyStep === 'number' && snap.historyStep >= 0 ? snap.historyStep : 0,
+        canvasData: snap.canvasData,
+        isHome: false,
+        filePath: snap.filePath,
+        isSaved: snap.isSaved
+    };
+    tabs.push(restoredTab);
+    switchTab(restoredId);
+}
+
+// 4) Hazir palet veya damlalik ile alinan rengi renk seciciye yansitma
+function syncColorPickerToHex(hex) {
+    if (!hex || typeof hex !== 'string') return;
+    const clean = hex.trim().replace(/^#/, '');
+    if (!/^[0-9a-fA-F]{6}$/.test(clean) || typeof colorArea === 'undefined') return;
+    const r = parseInt(clean.slice(0, 2), 16) / 255;
+    const g = parseInt(clean.slice(2, 4), 16) / 255;
+    const b = parseInt(clean.slice(4, 6), 16) / 255;
+    const max = Math.max(r, g, b);
+    const min = Math.min(r, g, b);
+    const d = max - min;
+    let h = 0;
+    if (d !== 0) {
+        if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) / 6;
+        else if (max === g) h = ((b - r) / d + 2) / 6;
+        else h = ((r - g) / d + 4) / 6;
+    }
+    const s = max === 0 ? 0 : d / max;
+    const v = max;
+
+    currentHue = h * 360;
+    pickerX = s * colorArea.width;
+    pickerY = (1 - v) * colorArea.height;
+    if (typeof drawColorStrip === 'function') drawColorStrip();
+    if (typeof drawColorArea === 'function') drawColorArea();
+}
+
+if (typeof setColor === 'function' && !setColor._wrappedForPickerSync) {
+    const _origSetColor = setColor;
+    setColor = function(hex) {
+        _origSetColor(hex);
+        syncColorPickerToHex(hex);
+    };
+    setColor._wrappedForPickerSync = true;
+}
+
+// 6) M + Shift ile secim birlestirme (union) destegi
+// 7) Guncelleme sonrasi sag ustte kart + ozel font ile ufak bildirim
+function showUpdateFeaturesToast(versionLabel, features) {
+    const el = document.getElementById('feature-update-toast');
+    if (!el) return;
+    const listItems = (features || []).map(item => `<li>${item}</li>`).join('');
+    el.innerHTML = `
+        <img src="assets/site-kartlar-font/kartlar/kart_camgobegi_sol.png" alt="OxeS Kart" class="feature-toast-card">
+        <div class="feature-toast-body">
+            <div class="feature-toast-title">GÜNCELLEME ${versionLabel || ''}</div>
+            <ul class="feature-toast-list">${listItems}</ul>
+        </div>
+    `;
+    el.classList.remove('hidden');
+    clearTimeout(window.__featureToastTimer);
+    window.__featureToastTimer = setTimeout(() => {
+        el.classList.add('hidden');
+    }, 8000);
+}
+
+window.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === 'T' || e.key === 't')) {
+        e.preventDefault();
+        reopenClosedTab();
+    } 
+});
+
+window.addEventListener('DOMContentLoaded', () => {
+    if (typeof currentColorHex !== 'undefined') {
+        syncColorPickerToHex(currentColorHex);
+    }
+    const lastShownVer = localStorage.getItem('oxes_last_toast_version');
+    const currentVer = 'v1.0.7';
+    if (lastShownVer !== currentVer) {
+        localStorage.setItem('oxes_last_toast_version', currentVer);
+        showUpdateFeaturesToast(currentVer, [
+            'Orta tikla sekme kapatma ve Ctrl+Shift+T geri getirme',
+            'Alt simgelerde ince hat, palet/damlalik renk senkronu',
+            'Sade Yeni Tuval kutusu ve M+Shift secim destegi'
+        ]);
+    }
+});
+
+// === YENİ SEÇİM MEKANİZMASI ===
+const SelectionManager = (() => {
+    const state = {
+        active: false,
+        mode: null, // 'selecting' | 'moving' | 'resizing'
+        resizeDir: null,
+        resizeIndex: -1,
+        startX: 0,
+        startY: 0,
+        anchorRect: null,
+        rects: [], // [{ x, y, w, h, preRect, floatingCanvas }]
+        activeIndex: -1,
+        dragStartX: 0,
+        dragStartY: 0,
+        dragBaseRects: [],
+        dashOffset: 0,
+        rafId: null,
+        overlayCanvas: null,
+        overlayCtx: null
+    };
+
+    const CURSOR_MAP = {
+        nw: 'nwse-resize',
+        se: 'nwse-resize',
+        ne: 'nesw-resize',
+        sw: 'nesw-resize',
+        n: 'ns-resize',
+        s: 'ns-resize',
+        e: 'ew-resize',
+        w: 'ew-resize'
+    };
+
+    function ensureOverlayCanvas() {
+        const box = document.getElementById('selection-box');
+        if (box) box.style.display = 'none';
+
+        if (!state.overlayCanvas && typeof wrapper !== 'undefined' && wrapper) {
+            const oc = document.createElement('canvas');
+            oc.id = 'selection-overlay';
+            oc.style.position = 'absolute';
+            oc.style.pointerEvents = 'none';
+            oc.style.zIndex = '45';
+            oc.style.background = 'transparent';
+            wrapper.appendChild(oc);
+            state.overlayCanvas = oc;
+            state.overlayCtx = oc.getContext('2d');
+        }
+        return state.overlayCanvas;
+    }
+
+    function syncOverlayGeometry() {
+        const oc = ensureOverlayCanvas();
+        if (!oc || typeof canvas === 'undefined' || typeof wrapper === 'undefined' || !canvas || !wrapper) return null;
+        const cRect = canvas.getBoundingClientRect();
+        const wRect = wrapper.getBoundingClientRect();
+        const left = Math.round(cRect.left - wRect.left);
+        const top = Math.round(cRect.top - wRect.top);
+        const width = Math.max(1, Math.round(cRect.width));
+        const height = Math.max(1, Math.round(cRect.height));
+
+        oc.style.left = `${left}px`;
+        oc.style.top = `${top}px`;
+        oc.style.width = `${width}px`;
+        oc.style.height = `${height}px`;
+
+        const dpr = window.devicePixelRatio || 1;
+        const targetW = Math.max(1, Math.round(width * dpr));
+        const targetH = Math.max(1, Math.round(height * dpr));
+        if (oc.width !== targetW || oc.height !== targetH) {
+            oc.width = targetW;
+            oc.height = targetH;
+        }
+        return {
+            width,
+            height,
+            dpr,
+            sx: width / Math.max(1, canvas.width),
+            sy: height / Math.max(1, canvas.height)
+        };
+    }
+
+    function getPixelScale() {
+        const cRect = canvas.getBoundingClientRect();
+        return {
+            sx: cRect.width / Math.max(1, canvas.width),
+            sy: cRect.height / Math.max(1, canvas.height),
+            cRect
+        };
+    }
+
+    function normalizeRect(x0, y0, x1, y1) {
+        const minX = Math.max(0, Math.min(x0, x1));
+        const minY = Math.max(0, Math.min(y0, y1));
+        const maxX = Math.min(canvas.width - 1, Math.max(x0, x1));
+        const maxY = Math.min(canvas.height - 1, Math.max(y0, y1));
+        return {
+            x: minX,
+            y: minY,
+            w: Math.max(1, maxX - minX + 1),
+            h: Math.max(1, maxY - minY + 1)
+        };
+    }
+
+    function hasFloating() {
+        return state.rects.some(item => !!item.floatingCanvas);
+    }
+
+    function drawOverlayFrame() {
+        if (typeof previewCtx !== 'undefined' && typeof previewCanvas !== 'undefined' && previewCtx && previewCanvas) {
+            previewCtx.clearRect(0, 0, previewCanvas.width, previewCanvas.height);
+            for (const item of state.rects) {
+                if (item.floatingCanvas) {
+                    previewCtx.save();
+                    previewCtx.imageSmoothingEnabled = false;
+                    previewCtx.drawImage(
+                        item.floatingCanvas,
+                        0,
+                        0,
+                        item.floatingCanvas.width,
+                        item.floatingCanvas.height,
+                        item.x,
+                        item.y,
+                        item.w,
+                        item.h
+                    );
+                    previewCtx.restore();
+                }
+            }
+        }
+
+        const geom = syncOverlayGeometry();
+        if (!state.overlayCtx || !geom) return;
+        const octx = state.overlayCtx;
+        octx.setTransform(1, 0, 0, 1, 0, 0);
+        octx.clearRect(0, 0, state.overlayCanvas.width, state.overlayCanvas.height);
+
+        if (!state.rects.length || activeTabId === 'home') return;
+
+        octx.setTransform(geom.dpr, 0, 0, geom.dpr, 0, 0);
+
+        const drawSingleRectBox = (item, dashOffsetVal, strokeStyleVal) => {
+            const rx = Math.round(item.x * geom.sx);
+            const ry = Math.round(item.y * geom.sy);
+            const rw = Math.max(1, Math.round(item.w * geom.sx));
+            const rh = Math.max(1, Math.round(item.h * geom.sy));
+            octx.save();
+            octx.lineWidth = 1;
+            octx.setLineDash([4, 4]);
+            octx.lineDashOffset = dashOffsetVal;
+            octx.strokeStyle = strokeStyleVal;
+            octx.strokeRect(rx + 0.5, ry + 0.5, Math.max(1, rw - 1), Math.max(1, rh - 1));
+            octx.restore();
+        };
+
+        const isDrawingNew = state.mode === 'selecting' && state.activeIndex >= 0 && state.rects[state.activeIndex];
+        const mergedSource = isDrawingNew
+            ? state.rects.filter((_, idx) => idx !== state.activeIndex)
+            : state.rects;
+
+        if (mergedSource.length) {
+            let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+            for (const item of mergedSource) {
+                const x0 = Math.floor(item.x);
+                const y0 = Math.floor(item.y);
+                const x1 = Math.ceil(item.x + item.w);
+                const y1 = Math.ceil(item.y + item.h);
+                if (x0 < minX) minX = x0;
+                if (y0 < minY) minY = y0;
+                if (x1 > maxX) maxX = x1;
+                if (y1 > maxY) maxY = y1;
+            }
+
+            const mw = Math.max(1, maxX - minX + 2);
+            const mh = Math.max(1, maxY - minY + 2);
+            const mask = new Uint8Array(mw * mh);
+
+            for (const item of mergedSource) {
+                const x0 = Math.floor(item.x) - minX + 1;
+                const y0 = Math.floor(item.y) - minY + 1;
+                const x1 = Math.ceil(item.x + item.w) - minX + 1;
+                const y1 = Math.ceil(item.y + item.h) - minY + 1;
+                for (let py = y0; py < y1; py++) {
+                    if (py < 0 || py >= mh) continue;
+                    const rowOff = py * mw;
+                    for (let px = x0; px < x1; px++) {
+                        if (px < 0 || px >= mw) continue;
+                        mask[rowOff + px] = 1;
+                    }
+                }
+            }
+
+            const drawSegments = (dashOffsetVal, strokeStyleVal) => {
+                octx.save();
+                octx.lineWidth = 1;
+                octx.setLineDash([4, 4]);
+                octx.lineDashOffset = dashOffsetVal;
+                octx.strokeStyle = strokeStyleVal;
+                octx.beginPath();
+
+                for (let py = 1; py < mh - 1; py++) {
+                    const rowOff = py * mw;
+                    const worldY = minY + (py - 1);
+                    const syTop = Math.round(worldY * geom.sy) + 0.5;
+                    const syBot = Math.round((worldY + 1) * geom.sy) - 0.5;
+
+                    for (let px = 1; px < mw - 1; px++) {
+                        if (!mask[rowOff + px]) continue;
+                        const worldX = minX + (px - 1);
+                        const sxLeft = Math.round(worldX * geom.sx) + 0.5;
+                        const sxRight = Math.round((worldX + 1) * geom.sx) - 0.5;
+
+                        if (!mask[rowOff - mw + px]) {
+                            octx.moveTo(sxLeft, syTop);
+                            octx.lineTo(sxRight, syTop);
+                        }
+                        if (!mask[rowOff + mw + px]) {
+                            octx.moveTo(sxLeft, syBot);
+                            octx.lineTo(sxRight, syBot);
+                        }
+                        if (!mask[rowOff + px - 1]) {
+                            octx.moveTo(sxLeft, syTop);
+                            octx.lineTo(sxLeft, syBot);
+                        }
+                        if (!mask[rowOff + px + 1]) {
+                            octx.moveTo(sxRight, syTop);
+                            octx.lineTo(sxRight, syBot);
+                        }
+                    }
+                }
+
+                octx.stroke();
+                octx.restore();
+            };
+
+            drawSegments(-state.dashOffset, 'rgba(255, 255, 255, 0.96)');
+            drawSegments(-(state.dashOffset + 4), 'rgba(20, 20, 20, 0.90)');
+        }
+
+        if (isDrawingNew) {
+            const activeItem = state.rects[state.activeIndex];
+            drawSingleRectBox(activeItem, -state.dashOffset, 'rgba(255, 255, 255, 0.96)');
+            drawSingleRectBox(activeItem, -(state.dashOffset + 4), 'rgba(20, 20, 20, 0.90)');
+        }
+    }
+
+    function startMarchLoop() {
+        if (state.rafId !== null) return;
+        const step = () => {
+            state.dashOffset = (state.dashOffset + 0.35) % 8;
+            if (state.rects.length && activeTabId !== 'home') {
+                drawOverlayFrame();
+                state.rafId = requestAnimationFrame(step);
+            } else {
+                state.rafId = null;
+                if (state.overlayCtx && state.overlayCanvas) {
+                    state.overlayCtx.setTransform(1, 0, 0, 1, 0, 0);
+                    state.overlayCtx.clearRect(0, 0, state.overlayCanvas.width, state.overlayCanvas.height);
+                }
+            }
+        };
+        state.rafId = requestAnimationFrame(step);
+    }
+
+    function stopMarchLoop() {
+        if (state.rafId !== null) {
+            cancelAnimationFrame(state.rafId);
+            state.rafId = null;
+        }
+        if (state.overlayCtx && state.overlayCanvas) {
+            state.overlayCtx.setTransform(1, 0, 0, 1, 0, 0);
+            state.overlayCtx.clearRect(0, 0, state.overlayCanvas.width, state.overlayCanvas.height);
+        }
+    }
+
+    function renderBox() {
+        if (!state.rects.length || activeTabId === 'home') {
+            stopMarchLoop();
+            return;
+        }
+        drawOverlayFrame();
+        startMarchLoop();
+    }
+
+    function liftAllSelectionsIfNeeded() {
+        let liftedAny = false;
+        for (const item of state.rects) {
+            if (item.floatingCanvas) continue;
+            item.preRect = { x: item.x, y: item.y, w: item.w, h: item.h };
+            const fc = document.createElement('canvas');
+            fc.width = Math.max(1, item.w);
+            fc.height = Math.max(1, item.h);
+            const fctx = fc.getContext('2d');
+            fctx.imageSmoothingEnabled = false;
+            fctx.drawImage(canvas, item.x, item.y, item.w, item.h, 0, 0, fc.width, fc.height);
+            ctx.clearRect(item.x, item.y, item.w, item.h);
+            item.floatingCanvas = fc;
+            liftedAny = true;
+        }
+        if (liftedAny) drawOverlayFrame();
+    }
+
+    function commitSelection() {
+        if (!hasFloating()) return;
+        ctx.save();
+        ctx.imageSmoothingEnabled = false;
+        for (const item of state.rects) {
+            if (!item.floatingCanvas) continue;
+            ctx.drawImage(
+                item.floatingCanvas,
+                0,
+                0,
+                item.floatingCanvas.width,
+                item.floatingCanvas.height,
+                item.x,
+                item.y,
+                item.w,
+                item.h
+            );
+            item.floatingCanvas = null;
+            item.preRect = null;
+        }
+        ctx.restore();
+        drawOverlayFrame();
+        if (typeof saveState === 'function') saveState();
+    }
+
+    function revertFloatingMove() {
+        if (!hasFloating()) return false;
+        ctx.save();
+        ctx.imageSmoothingEnabled = false;
+        for (const item of state.rects) {
+            if (!item.floatingCanvas) continue;
+            const target = item.preRect || { x: item.x, y: item.y, w: item.w, h: item.h };
+            ctx.drawImage(
+                item.floatingCanvas,
+                0,
+                0,
+                item.floatingCanvas.width,
+                item.floatingCanvas.height,
+                target.x,
+                target.y,
+                target.w,
+                target.h
+            );
+            item.x = target.x;
+            item.y = target.y;
+            item.w = item.floatingCanvas.width;
+            item.h = item.floatingCanvas.height;
+            item.floatingCanvas = null;
+            item.preRect = null;
+        }
+        ctx.restore();
+        drawOverlayFrame();
+        return true;
+    }
+
+    function clearSelection(commitFirst = true) {
+        if (commitFirst && hasFloating()) {
+            commitSelection();
+        }
+        state.rects = [];
+        state.activeIndex = -1;
+        state.anchorRect = null;
+        state.resizeDir = null;
+        state.resizeIndex = -1;
+        state.mode = null;
+        state.active = false;
+        if (wrapper) wrapper.style.cursor = '';
+        renderBox();
+    }
+
+    function hitEdgeOrCorner(e) {
+        if (!state.rects.length) return null;
+        const { sx, sy, cRect } = getPixelScale();
+        const px = e.clientX - cRect.left;
+        const py = e.clientY - cRect.top;
+
+        for (let i = state.rects.length - 1; i >= 0; i--) {
+            const r = state.rects[i];
+            if (r.w === canvas.width && r.h === canvas.height) continue;
+            const left = r.x * sx;
+            const top = r.y * sy;
+            const right = (r.x + r.w) * sx;
+            const bottom = (r.y + r.h) * sy;
+            const tol = Math.max(6, Math.min(12, Math.min(sx, sy) * 0.55));
+
+            const nearLeft = Math.abs(px - left) <= tol && py >= top - tol && py <= bottom + tol;
+            const nearRight = Math.abs(px - right) <= tol && py >= top - tol && py <= bottom + tol;
+            const nearTop = Math.abs(py - top) <= tol && px >= left - tol && px <= right + tol;
+            const nearBottom = Math.abs(py - bottom) <= tol && px >= left - tol && px <= right + tol;
+
+            let dir = null;
+            if (nearTop && nearLeft) dir = 'nw';
+            else if (nearTop && nearRight) dir = 'ne';
+            else if (nearBottom && nearLeft) dir = 'sw';
+            else if (nearBottom && nearRight) dir = 'se';
+            else if (nearTop) dir = 'n';
+            else if (nearBottom) dir = 's';
+            else if (nearLeft) dir = 'w';
+            else if (nearRight) dir = 'e';
+
+            if (dir) return { dir, index: i };
+        }
+        return null;
+    }
+
+    function pointInRect(px, py, r) {
+        return r && px >= r.x && px < r.x + r.w && py >= r.y && py < r.y + r.h;
+    }
+
+    function findRectIndexAt(px, py) {
+        for (let i = state.rects.length - 1; i >= 0; i--) {
+            if (pointInRect(px, py, state.rects[i])) return i;
+        }
+        return -1;
+    }
+
+    function updateHoverCursor(e) {
+        if (!wrapper) return;
+        if (activeTabId === 'home' || currentTool !== 'select') {
+            if (wrapper.style.cursor && !['grab', 'grabbing'].includes(wrapper.style.cursor)) {
+                wrapper.style.cursor = '';
+            }
+            return;
+        }
+        if (state.active && state.mode === 'resizing' && state.resizeDir) {
+            wrapper.style.cursor = CURSOR_MAP[state.resizeDir] || 'nwse-resize';
+            return;
+        }
+        const edgeHit = hitEdgeOrCorner(e);
+        if (edgeHit) {
+            wrapper.style.cursor = CURSOR_MAP[edgeHit.dir];
+            return;
+        }
+        const { x, y } = getPixelCoords(e);
+        if (findRectIndexAt(x, y) !== -1) {
+            wrapper.style.cursor = 'move';
+            return;
+        }
+        wrapper.style.cursor = 'crosshair';
+    }
+
+    function computeResizedRect(anchor, dir, x, y) {
+        let left = anchor.x;
+        let top = anchor.y;
+        let right = anchor.x + anchor.w - 1;
+        let bottom = anchor.y + anchor.h - 1;
+
+        if (dir.includes('w')) left = Math.max(0, Math.min(right, x));
+        if (dir.includes('e')) right = Math.min(canvas.width - 1, Math.max(left, x));
+        if (dir.includes('n')) top = Math.max(0, Math.min(bottom, y));
+        if (dir.includes('s')) bottom = Math.min(canvas.height - 1, Math.max(top, y));
+
+        return {
+            x: left,
+            y: top,
+            w: Math.max(1, right - left + 1),
+            h: Math.max(1, bottom - top + 1)
+        };
+    }
+
+    function onMouseDown(e) {
+        if (activeTabId === 'home' || currentTool !== 'select' || e.button !== 0) return false;
+        const { x, y } = getPixelCoords(e);
+        const shiftHeld = !!e.shiftKey;
+
+        if (!shiftHeld) {
+            const edgeHit = hitEdgeOrCorner(e);
+            if (edgeHit && state.rects[edgeHit.index]) {
+                liftAllSelectionsIfNeeded();
+                const target = state.rects[edgeHit.index];
+                state.mode = 'resizing';
+                state.resizeDir = edgeHit.dir;
+                state.resizeIndex = edgeHit.index;
+                state.anchorRect = { x: target.x, y: target.y, w: target.w, h: target.h };
+                state.active = true;
+                wrapper.style.cursor = CURSOR_MAP[edgeHit.dir];
+                return true;
+            }
+
+            const hitIdx = findRectIndexAt(x, y);
+            if (hitIdx !== -1) {
+                liftAllSelectionsIfNeeded();
+                state.mode = 'moving';
+                state.active = true;
+                state.dragStartX = x;
+                state.dragStartY = y;
+                state.dragBaseRects = state.rects.map(r => ({ x: r.x, y: r.y, w: r.w, h: r.h }));
+                wrapper.style.cursor = 'move';
+                return true;
+            }
+        }
+
+        if (!shiftHeld) {
+            clearSelection(true);
+        } else if (hasFloating()) {
+            commitSelection();
+        }
+
+        const newItem = { x, y, w: 1, h: 1, preRect: null, floatingCanvas: null };
+        state.rects.push(newItem);
+        state.activeIndex = state.rects.length - 1;
+        state.mode = 'selecting';
+        state.active = true;
+        state.startX = x;
+        state.startY = y;
+        renderBox();
+        return true;
+    }
+
+    function onMouseMove(e) {
+        if (activeTabId === 'home') return false;
+        if (!state.active) {
+            updateHoverCursor(e);
+            return false;
+        }
+        const { x, y } = getPixelCoords(e);
+
+        if (state.mode === 'selecting' && state.activeIndex >= 0 && state.rects[state.activeIndex]) {
+            const norm = normalizeRect(state.startX, state.startY, x, y);
+            const cur = state.rects[state.activeIndex];
+            cur.x = norm.x;
+            cur.y = norm.y;
+            cur.w = norm.w;
+            cur.h = norm.h;
+            renderBox();
+            return true;
+        }
+
+        if (state.mode === 'resizing' && state.anchorRect && state.resizeDir && state.resizeIndex >= 0 && state.rects[state.resizeIndex]) {
+            const next = computeResizedRect(state.anchorRect, state.resizeDir, x, y);
+            const cur = state.rects[state.resizeIndex];
+            cur.x = next.x;
+            cur.y = next.y;
+            cur.w = next.w;
+            cur.h = next.h;
+            renderBox();
+            return true;
+        }
+
+        if (state.mode === 'moving' && state.rects.length) {
+            const dx = x - state.dragStartX;
+            const dy = y - state.dragStartY;
+            for (let i = 0; i < state.rects.length; i++) {
+                const base = state.dragBaseRects[i] || state.rects[i];
+                state.rects[i].x = base.x + dx;
+                state.rects[i].y = base.y + dy;
+            }
+            renderBox();
+            return true;
+        }
+        return false;
+    }
+
+    function onMouseUp(e) {
+        if (!state.active) return false;
+        state.active = false;
+        state.mode = null;
+        state.resizeDir = null;
+        state.resizeIndex = -1;
+        state.anchorRect = null;
+        state.dragBaseRects = [];
+        renderBox();
+        if (e) updateHoverCursor(e);
+        return true;
+    }
+
+    function deleteSelection() {
+        if (!state.rects.length) return;
+        for (const item of state.rects) {
+            if (!item.floatingCanvas) {
+                ctx.clearRect(item.x, item.y, item.w, item.h);
+            }
+        }
+        state.rects = [];
+        state.activeIndex = -1;
+        state.anchorRect = null;
+        state.resizeDir = null;
+        state.resizeIndex = -1;
+        state.mode = null;
+        state.active = false;
+        if (wrapper) wrapper.style.cursor = '';
+        renderBox();
+        if (typeof saveState === 'function') saveState();
+    }
+
+    function selectAll() {
+        if (activeTabId === 'home') return;
+        clearSelection(true);
+        state.rects = [{ x: 0, y: 0, w: canvas.width, h: canvas.height, preRect: null, floatingCanvas: null }];
+        state.activeIndex = 0;
+        state.mode = null;
+        state.active = false;
+        renderBox();
+    }
+
+    function getCombinedCopyCanvas() {
+        if (!state.rects.length) return null;
+        let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+        for (const r of state.rects) {
+            minX = Math.min(minX, r.x);
+            minY = Math.min(minY, r.y);
+            maxX = Math.max(maxX, r.x + r.w);
+            maxY = Math.max(maxY, r.y + r.h);
+        }
+        const outW = Math.max(1, Math.round(maxX - minX));
+        const outH = Math.max(1, Math.round(maxY - minY));
+        const outC = document.createElement('canvas');
+        outC.width = outW;
+        outC.height = outH;
+        const outCtx = outC.getContext('2d');
+        outCtx.imageSmoothingEnabled = false;
+
+        for (const r of state.rects) {
+            const dx = Math.round(r.x - minX);
+            const dy = Math.round(r.y - minY);
+            if (r.floatingCanvas) {
+                outCtx.drawImage(r.floatingCanvas, 0, 0, r.floatingCanvas.width, r.floatingCanvas.height, dx, dy, r.w, r.h);
+            } else {
+                outCtx.drawImage(canvas, r.x, r.y, r.w, r.h, dx, dy, r.w, r.h);
+            }
+        }
+        return { canvas: outC, x: Math.round(minX), y: Math.round(minY) };
+    }
+
+    function setFloatingSelection(rect, fc) {
+        clearSelection(false);
+        const fctx = fc.getContext('2d');
+        fctx.imageSmoothingEnabled = false;
+        state.rects = [{
+            x: rect.x,
+            y: rect.y,
+            w: rect.w,
+            h: rect.h,
+            preRect: { ...rect },
+            floatingCanvas: fc
+        }];
+        state.activeIndex = 0;
+        state.mode = null;
+        state.active = false;
+        renderBox();
+    }
+
+    function init() {
+        ensureOverlayCanvas();
+        const selBtn = document.getElementById('tool-select');
+        if (selBtn) {
+            selBtn.style.opacity = '1';
+            selBtn.style.pointerEvents = 'auto';
+            selBtn.removeAttribute('aria-disabled');
+        }
+
+        if (wrapper) {
+            wrapper.addEventListener('mousedown', (e) => {
+                if (currentTool === 'select' && e.button === 0) {
+                    e.stopImmediatePropagation();
+                    onMouseDown(e);
+                }
+            }, true);
+        }
+
+        if (typeof setTool === 'function' && !setTool._wrappedForSelection) {
+            const _origSetTool = setTool;
+            window.setTool = function(nextTool) {
+                if (nextTool !== 'select' && state.rects.length) {
+                    clearSelection(true);
+                }
+                return _origSetTool.apply(this, arguments);
+            };
+            window.setTool._wrappedForSelection = true;
+        }
+
+        window.addEventListener('mousemove', (e) => {
+            onMouseMove(e);
+        });
+
+        window.addEventListener('mouseup', (e) => {
+            if (state.active) {
+                onMouseUp(e);
+            }
+        });
+
+        window.addEventListener('keydown', (e) => {
+            if (activeTabId === 'home') return;
+            const tag = (e.target && e.target.tagName || '').toLowerCase();
+            const isInput = tag === 'input' || tag === 'textarea' || tag === 'select' || (e.target && e.target.isContentEditable);
+            if (!isInput && !e.ctrlKey && !e.altKey && !e.metaKey && (e.key || '').toLowerCase() === 'm') {
+                e.preventDefault();
+                if (typeof setTool === 'function') setTool('select');
+                if (wrapper) wrapper.style.cursor = 'crosshair';
+                return;
+            }
+            if (!state.rects.length) return;
+            if (e.key === 'Escape') {
+                clearSelection(true);
+            } else if (e.key === 'Delete' || e.key === 'Backspace') {
+                e.preventDefault();
+                deleteSelection();
+            }
+        });
+
+        const origApplyZoom = window.applyZoom;
+        if (typeof origApplyZoom === 'function' && !origApplyZoom._wrappedForSelection) {
+            const wrappedZoom = function(...args) {
+                const res = origApplyZoom.apply(this, args);
+                renderBox();
+                return res;
+            };
+            wrappedZoom._wrappedForSelection = true;
+            window.applyZoom = wrappedZoom;
+        }
+    }
+
+    return {
+        init,
+        clearSelection,
+        revertFloatingMove,
+        renderBox,
+        selectAll,
+        setFloatingSelection,
+        hasFloating,
+        getRects: () => state.rects.map(r => ({ x: r.x, y: r.y, w: r.w, h: r.h })),
+        getCombinedCopyCanvas
+    };
+})();
+
+SelectionManager.init();
+
+// === ORTA TUŞ VE KLAVYE KISAYOLLARI ===
+(() => {
+    let copiedBuffer = null;
+    let isMiddlePanning = false;
+    let panLastX = 0;
+    let panLastY = 0;
+
+    function isEditable(el) {
+        if (!el) return false;
+        const tag = (el.tagName || '').toLowerCase();
+        return tag === 'input' || tag === 'textarea' || tag === 'select' || el.isContentEditable;
+    }
+
+    function getTabFromTarget(target) {
+        if (!target || !target.closest || typeof tabs === 'undefined' || !Array.isArray(tabs)) return null;
+        const tabEl = target.closest('.tab');
+        if (!tabEl) return null;
+
+        const nameEl = tabEl.querySelector('.tab-name, span');
+        const raw = (nameEl ? nameEl.textContent : tabEl.textContent || '').replace(/\*+$/g, '').replace(/×/g, '').trim();
+        let found = tabs.find(t => !t.isHome && t.name === raw);
+        if (found) return found;
+
+        const listEl = document.getElementById('tabs-list');
+        if (listEl) {
+            const tabEls = Array.from(listEl.querySelectorAll('.tab'));
+            const idx = tabEls.indexOf(tabEl);
+            const docTabs = tabs.filter(t => !t.isHome);
+            if (idx >= 0 && idx < docTabs.length) return docTabs[idx];
+        }
+        return null;
+    }
+
+    function handleMiddleTabClose(e) {
+        if (e.button !== 1 && e.which !== 2) return false;
+        const tabObj = getTabFromTarget(e.target);
+        if (!tabObj) return false;
+
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+
+        if (!tabObj.isHome && tabObj.id !== 'home' && typeof closeTab === 'function') {
+            closeTab(tabObj.id, e);
+        }
+        return true;
+    }
+
+    function stepMiddlePan(dx, dy) {
+        if (dx === 0 && dy === 0) return;
+        if (typeof panX !== 'number') window.panX = 0;
+        if (typeof panY !== 'number') window.panY = 0;
+        panX += dx;
+        panY += dy;
+        if (typeof applyZoom === 'function') {
+            applyZoom();
+        } else if (typeof wrapper !== 'undefined' && wrapper) {
+            wrapper.style.transform = `translate(${panX}px, ${panY}px)`;
+        }
+    }
+
+    function beginMiddlePan(e) {
+        if (e.button !== 1 && e.which !== 2) return false;
+        if (handleMiddleTabClose(e)) return true;
+        if (activeTabId === 'home') return false;
+        e.preventDefault();
+        e.stopPropagation();
+        isMiddlePanning = true;
+        panLastX = e.clientX;
+        panLastY = e.clientY;
+        if (typeof wrapper !== 'undefined' && wrapper) {
+            wrapper.style.cursor = 'grabbing';
+        }
+        return true;
+    }
+
+    function moveMiddlePan(e) {
+        if (!isMiddlePanning) return;
+        if (typeof e.clientX !== 'number' || typeof e.clientY !== 'number') return;
+        const dx = e.clientX - panLastX;
+        const dy = e.clientY - panLastY;
+        panLastX = e.clientX;
+        panLastY = e.clientY;
+        stepMiddlePan(dx, dy);
+    }
+
+    function finishMiddlePan(e) {
+        if (!isMiddlePanning) return;
+        if (!e || e.button === 1 || e.which === 2 || e.type === 'blur' || e.buttons === 0) {
+            isMiddlePanning = false;
+            if (typeof wrapper !== 'undefined' && wrapper) {
+                wrapper.style.cursor = '';
+            }
+        }
+    }
+
+    document.addEventListener('pointerdown', beginMiddlePan, true);
+    document.addEventListener('mousedown', beginMiddlePan, true);
+    document.addEventListener('auxclick', (e) => {
+        if (e.button === 1 || e.which === 2) handleMiddleTabClose(e);
+    }, true);
+
+    window.addEventListener('pointermove', moveMiddlePan, true);
+    window.addEventListener('mousemove', moveMiddlePan, true);
+    document.addEventListener('pointermove', moveMiddlePan, true);
+    document.addEventListener('mousemove', moveMiddlePan, true);
+
+    window.addEventListener('pointerup', finishMiddlePan, true);
+    window.addEventListener('mouseup', finishMiddlePan, true);
+    document.addEventListener('pointerup', finishMiddlePan, true);
+    document.addEventListener('mouseup', finishMiddlePan, true);
+    window.addEventListener('blur', finishMiddlePan, true);
+
+    function doCopy() {
+        if (activeTabId === 'home' || typeof SelectionManager === 'undefined' || typeof canvas === 'undefined') return;
+        const combined = SelectionManager.getCombinedCopyCanvas ? SelectionManager.getCombinedCopyCanvas() : null;
+        if (combined && combined.canvas) {
+            copiedBuffer = {
+                w: combined.canvas.width,
+                h: combined.canvas.height,
+                dataUrl: combined.canvas.toDataURL()
+            };
+            return;
+        }
+        const tempC = document.createElement('canvas');
+        tempC.width = canvas.width;
+        tempC.height = canvas.height;
+        const tempCtx = tempC.getContext('2d');
+        tempCtx.imageSmoothingEnabled = false;
+        tempCtx.drawImage(canvas, 0, 0);
+        copiedBuffer = { w: tempC.width, h: tempC.height, dataUrl: tempC.toDataURL() };
+    }
+
+    function doPaste() {
+        if (activeTabId === 'home' || !copiedBuffer || typeof SelectionManager === 'undefined' || typeof canvas === 'undefined') return;
+        const img = new Image();
+        img.onload = () => {
+            const w = Math.min(canvas.width, img.width);
+            const h = Math.min(canvas.height, img.height);
+            const fc = document.createElement('canvas');
+            fc.width = w;
+            fc.height = h;
+            const fctx = fc.getContext('2d');
+            fctx.imageSmoothingEnabled = false;
+            fctx.drawImage(img, 0, 0, w, h);
+
+            if (typeof SelectionManager.setFloatingSelection === 'function') {
+                SelectionManager.setFloatingSelection({ x: 0, y: 0, w, h }, fc);
+            } else if (typeof ctx !== 'undefined' && ctx) {
+                ctx.drawImage(fc, 0, 0);
+                if (typeof saveState === 'function') saveState();
+            }
+        };
+        img.src = copiedBuffer.dataUrl;
+    }
+
+    document.addEventListener('keydown', (e) => {
+        if (isEditable(e.target)) return;
+        const mod = e.ctrlKey || e.metaKey;
+        if (!mod) return;
+
+        const key = (e.key || '').toLowerCase();
+        if (key === 'z' && !e.shiftKey) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            if (typeof SelectionManager !== 'undefined' && SelectionManager.hasFloating && SelectionManager.hasFloating()) {
+                SelectionManager.revertFloatingMove();
+                return;
+            }
+            if (typeof SelectionManager !== 'undefined' && SelectionManager.clearSelection) {
+                SelectionManager.clearSelection(false);
+            }
+            if (typeof undo === 'function') undo();
+        } else if (key === 'y' || (key === 'z' && e.shiftKey)) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            if (typeof SelectionManager !== 'undefined' && SelectionManager.clearSelection) {
+                SelectionManager.clearSelection(false);
+            }
+            if (typeof redo === 'function') redo();
+        } else if (key === 'a' && !e.shiftKey) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            if (activeTabId !== 'home' && typeof SelectionManager !== 'undefined' && SelectionManager.selectAll) {
+                if (typeof setTool === 'function') setTool('select');
+                SelectionManager.selectAll();
+            }
+        } else if (key === 'c' && !e.shiftKey) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            doCopy();
+        } else if (key === 'v' && !e.shiftKey) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            doPaste();
+        }
+    }, true);
+})();
+

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>OxeS SkinForge - Piksel Stüdyosu</title>
+    <title>OxesSkinforge</title>
     <script src="https://unpkg.com/skinview3d@3.0.0/bundles/skinview3d.bundle.js"></script>
     <link rel="stylesheet" href="style.css">
 </head>
@@ -124,15 +124,9 @@
                     </div>
                 </div>
                 <div id="settings-picker" class="tool-settings"><p class="info-text">Tıklanan pikselin rengini alır.</p></div>
-                <div id="settings-select" class="tool-settings"><p class="info-text">Sürükleyip alan seç. Boyutlandır veya taşı.</p></div>
+                <div id="settings-select" class="tool-settings"><p class="info-text">Sürükleyip alan seç, taşı veya sil (Del/Esc).</p></div>
                 
-                <hr>
-                <div style="display: flex; justify-content: center; margin-top: 15px;">
-                    <button id="btn-import-image" title="İçeri Aktar" class="big-square-btn">
-                        <img src="icons/openfile.png" alt="İçeri Aktar">
-                    </button>
-                </div>
-                <input type="file" id="file-import-input" accept="image/*" style="display: none;">
+
             </div>
 
             <div class="sidebar-v-splitter" title="Üst/Alt Boyutu Ayarla"></div>
@@ -160,23 +154,11 @@
             <h2>Yeni Tuval</h2>
             <div class="input-group">
                 <label for="canvas-width-input">Genişlik</label>
-                <div class="stepper-box">
-                    <input type="number" id="canvas-width-input" value="64" min="1" max="1024">
-                    <div class="stepper-btns">
-                        <button type="button" class="stepper-btn up" data-target="canvas-width-input" aria-label="Arttır">▲</button>
-                        <button type="button" class="stepper-btn down" data-target="canvas-width-input" aria-label="Azalt">▼</button>
-                    </div>
-                </div>
+                <div class="stepper-box custom-num-box"><input type="number" id="canvas-width-input" value="64" min="1" max="1024"><div class="num-adj-group"><button type="button" class="num-adj-btn minus" data-target="canvas-width-input" aria-label="Azalt">-</button><button type="button" class="num-adj-btn plus" data-target="canvas-width-input" aria-label="Arttır">+</button></div></div>
             </div>
             <div class="input-group">
                 <label for="canvas-height-input">Yükseklik</label>
-                <div class="stepper-box">
-                    <input type="number" id="canvas-height-input" value="64" min="1" max="1024">
-                    <div class="stepper-btns">
-                        <button type="button" class="stepper-btn up" data-target="canvas-height-input" aria-label="Arttır">▲</button>
-                        <button type="button" class="stepper-btn down" data-target="canvas-height-input" aria-label="Azalt">▼</button>
-                    </div>
-                </div>
+                <div class="stepper-box custom-num-box"><input type="number" id="canvas-height-input" value="64" min="1" max="1024"><div class="num-adj-group"><button type="button" class="num-adj-btn minus" data-target="canvas-height-input" aria-label="Azalt">-</button><button type="button" class="num-adj-btn plus" data-target="canvas-height-input" aria-label="Arttır">+</button></div></div>
             </div>
             <button id="create-canvas-btn">Oluştur</button>
         </div>
@@ -186,5 +168,7 @@
 
 <div id="app-version-badge" style="position:fixed;right:10px;bottom:8px;font-size:12px;opacity:0.65;pointer-events:none;z-index:9999;font-family:monospace;">v...</div>
 <script>(function(){const el=document.getElementById("app-version-badge");const ver=(window.api&&window.api.appVersion)||(typeof require!=="undefined"&&(()=>{try{return require("electron").ipcRenderer.sendSync("get-app-version");}catch(e){return null;}})());if(el&&ver)el.textContent="v"+String(ver).replace(/^v/,"");})();</script>
+
+    <div id="feature-update-toast" class="feature-toast hidden" role="status" aria-live="polite"></div>
 </body>
 </html>
