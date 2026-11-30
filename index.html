@@ -152,5 +152,8 @@
     </div>
 
     <script src="main.js"></script>
+
+<div id="app-version-badge" style="position:fixed;right:10px;bottom:8px;font-size:12px;opacity:0.65;pointer-events:none;z-index:9999;font-family:monospace;">v...</div>
+<script>(function(){const el=document.getElementById("app-version-badge");const ver=(window.api&&window.api.appVersion)||(typeof require!=="undefined"&&(()=>{try{return require("electron").ipcRenderer.sendSync("get-app-version");}catch(e){return null;}})());if(el&&ver)el.textContent="v"+String(ver).replace(/^v/,"");})();</script>
 </body>
 </html>

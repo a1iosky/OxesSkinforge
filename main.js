@@ -666,3 +666,6 @@ window.addEventListener('resize', () => { if (skinViewer && model3dContainer.cla
 
 // --- SİSTEMİ BAŞLAT ---
 switchTab('home');
+window.addEventListener("keydown", (e) => { if (e.key === "Escape") { const m = document.getElementById("new-canvas-modal"); if (m && !m.classList.contains("hidden")) { e.preventDefault(); e.stopPropagation(); m.classList.add("hidden"); } } }, true);
+
+window.addEventListener('keydown', (e) => { if (e.key === 'Escape') { const m = document.getElementById('new-canvas-modal'); if (m && !m.classList.contains('hidden')) { e.preventDefault(); e.stopPropagation(); m.classList.add('hidden'); } } }, true);

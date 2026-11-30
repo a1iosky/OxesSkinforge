@@ -112,3 +112,5 @@ ipcMain.on('confirm-app-close', () => {
     isForceQuit = true;
     app.quit();
 });
+const { ipcMain: _ipcMain, app: _app } = require("electron");
+_ipcMain.on("get-app-version", (e) => { e.returnValue = _app.getVersion(); });
