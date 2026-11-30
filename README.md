@@ -4,8 +4,8 @@
 
 ## Indirme
 
-- **Windows (.exe):** [Indir](https://github.com/a1ioski/OxesSkinforge/releases/latest)
-- **Linux (.AppImage):** [Indir](https://github.com/a1ioski/OxesSkinforge/releases/latest)
+- **Windows (.exe):** [Indir](https://github.com/a1ioski/OxesSkinforge/releases/latest/download/OxeS.SkinForge-win.exe)
+- **Linux (.AppImage):** [Indir](https://github.com/a1ioski/OxesSkinforge/releases/latest/download/OxeS.SkinForge-linux.AppImage)
 
 ## Kaynak Koddan Calistirma
 
