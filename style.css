@@ -1,14 +1,14 @@
 @font-face {
-    font-family: 'Minecraft';
+    font-family: 'GintoNord';
     src: url('fonts/Minecraft.ttf') format('truetype');
     font-weight: normal;
     font-style: normal;
 }
 
-* { font-family: 'Minecraft', monospace; letter-spacing: 0.5px; }
+* { font-family: 'GintoNord', monospace; letter-spacing: 0.5px; }
 
 body { background-color: #2b2b2b; color: white; margin: 0; overflow: hidden; display: flex; flex-direction: column; height: 100vh; font-size: 20px; }
-input, button { font-family: 'Minecraft', monospace; font-size: 20px; }
+input, button { font-family: 'GintoNord', monospace; font-size: 20px; }
 
 #tabs-bar { height: 40px; background-color: #121212; border-bottom: 1px solid #000; display: flex; align-items: flex-end; padding: 0 10px; flex-shrink: 0; user-select: none; width: 100%; box-sizing: border-box; z-index: 100; }
 #tabs-list { display: flex; gap: 2px; height: 34px; overflow-x: auto; align-items: flex-end; }
@@ -190,3 +190,14 @@ input[type="range"]::-webkit-slider-thumb {
 
 #model-3d-container.fullscreen #btn-close-fullscreen-3d { right: 25px; background: #f44336; color: white; border: 2px solid #fff; font-family: sans-serif; font-weight: bold; }
 #model-3d-container.fullscreen #btn-close-fullscreen-3d:hover { background-color: #d32f2f; transform: scale(1.1); }
+#home-screen { position: relative; overflow: hidden; }
+#panorama-scene { position: absolute; inset: 0; perspective: 700px; overflow: hidden; z-index: 0; pointer-events: none; }
+#panorama-cube { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; animation: panoRotate 90s linear infinite; }
+.pano-face { position: absolute; width: 140vmax; height: 140vmax; left: 50%; top: 50%; margin-left: -70vmax; margin-top: -70vmax; background-size: cover; background-position: center; opacity: 0.9; }
+.pano-front  { background-image: url("icons/panorama_0.png"); transform: translateZ(-65vmax); }
+.pano-right  { background-image: url("icons/panorama_1.png"); transform: rotateY(90deg) translateZ(-65vmax); }
+.pano-back   { background-image: url("icons/panorama_2.png"); transform: rotateY(180deg) translateZ(-65vmax); }
+.pano-left   { background-image: url("icons/panorama_3.png"); transform: rotateY(-90deg) translateZ(-65vmax); }
+.pano-top    { background-image: url("icons/panorama_4.png"); transform: rotateX(90deg) translateZ(-65vmax); }
+.pano-bottom { background-image: url("icons/panorama_5.png"); transform: rotateX(-90deg) translateZ(-65vmax); }
+@keyframes panoRotate { 0% { transform: rotateX(6deg) rotateY(0deg); } 50% { transform: rotateX(-6deg) rotateY(180deg); } 100% { transform: rotateX(6deg) rotateY(360deg); } }
