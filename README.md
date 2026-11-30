@@ -1,26 +1,11 @@
 # OxeS SkinForge
 
-**OxeSNetwork** icin gelistirilmis, acik kaynakli ve masaustu tabanli Minecraft skin ve doku (texture) editoru.
+**OxeSNetwork** icin gelistirilmis, acik kaynakli ve masaustu tabanli Minecraft skin ve doku editoru. Classic ve Slim modeller icin 3D onizleme, piksel duzenleme araclarini ve coklu sekme destegini bir araya getirir.
 
-![OxeS SkinForge Logo](icons/OxeSLogo.png)
+## Indirme
 
-## Indirme ve Kurulum
-
-Releases sayfasinda gezinmenize gerek kalmadan isletim sisteminize uygun kurulum dosyasini dogrudan indirebilirsiniz:
-
-- **Windows (64-bit):** [OxeS SkinForge Setup (.exe) Indir](https://github.com/a1ioski/OxesSkinforge/releases/latest)
-- **Linux (x86_64):** [OxeS SkinForge (.AppImage) Indir](https://github.com/a1ioski/OxesSkinforge/releases/latest)
-
-### Kurulum Notlari
-- **Windows:** Indirdiginiz `.exe` dosyasini calistirarak kurulumu tamamlayin.
-- **Linux:** Indirdiginiz `.AppImage` dosyasina sag tiklayip **Ozellikler > Izinler > Program olarak calistirilabilir** secenegini isaretleyin (veya terminalde `chmod +x *.AppImage` komutunu calistirin) ve cift tiklayarak acin.
-
-## Ozellikler
-
-- **Piksel Editoru:** Kalem, silgi, kova (dolgu), damlalik, secim araci ve simetri (ayna) destegi.
-- **3D Onizleme:** Classic ve Slim skin modelleri uzerinde canli 3D goruntuleme ve animasyon kontrolu.
-- **Coklu Sekme Destegi:** Birden fazla skin dosyasi uzerinde ayni anda calisma ve kaydedilmemis degisiklik korumasi.
-- **Platformlar Arasi:** Electron altyapisi sayesinde Windows ve Linux uzerinde calisir.
+- **Windows (.exe):** [Indir](https://github.com/a1ioski/OxesSkinforge/releases/latest)
+- **Linux (.AppImage):** [Indir](https://github.com/a1ioski/OxesSkinforge/releases/latest)
 
 ## Kaynak Koddan Calistirma
 
@@ -33,4 +18,4 @@ npm start
 
 ## Lisans
 
-Bu proje [MIT Lisansi](LICENSE) altinda lisanslanmistir.
+[MIT](LICENSE)
