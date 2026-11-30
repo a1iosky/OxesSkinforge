@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OxeS SkinForge - Piksel Stüdyosu</title>
+    <script src="https://unpkg.com/skinview3d@3.0.0/bundles/skinview3d.bundle.js"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="tabs-bar">
+        <div id="tabs-list"></div>
+        <button id="btn-add-tab" title="Yeni Sekme Oluştur">+</button>
+    </div>
+
+    <div id="app">
+        <div id="left-sidebar">
+            <div class="sidebar-top">
+                <h3>Hazır Palet</h3>
+                <div id="color-palette"></div>
+            </div>
+            
+            <div class="sidebar-bottom color-picker-section">
+                <label style="color: #ccc;">Renk Seçici</label>
+                <div id="custom-color-picker">
+                    <canvas id="colorArea" width="208" height="130"></canvas>
+                    <canvas id="colorStrip" width="208" height="15"></canvas>
+                </div>
+                
+                <div id="currentColorDisplay" title="Aktif Renk"></div>
+                
+                <div class="opacity-container">
+                    <label style="color: #ccc;">Saydamlık</label>
+                    <input type="range" id="opacity-slider" min="0" max="100" value="100">
+                </div>
+                
+                <button id="addPresetBtn" title="Palete Ekle">+</button>
+            </div>
+        </div>
+
+        <div id="center-workspace">
+            <div id="editor-container">
+                <div id="home-screen" class="hidden">
+                    <div class="home-content">
+                        <div class="home-buttons">
+                            <button id="btn-home-new" class="home-btn">Yeni Dosya</button>
+                            <button id="btn-home-open" class="home-btn">Dosya Aç</button>
+                        </div>
+                    </div>
+                    <input type="file" id="home-file-input" accept="image/*" style="display: none;">
+                </div>
+
+                <div id="canvas-wrapper">
+                    <canvas id="skinCanvas"></canvas>
+                    <canvas id="previewCanvas"></canvas>
+                    <div id="pixel-cursor"></div>
+                    <div id="selection-box">
+                        <div class="resize-handle tl" data-dir="tl"></div><div class="resize-handle t" data-dir="t"></div><div class="resize-handle tr" data-dir="tr"></div>
+                        <div class="resize-handle l" data-dir="l"></div><div class="resize-handle r" data-dir="r"></div>
+                        <div class="resize-handle bl" data-dir="bl"></div><div class="resize-handle b" data-dir="b"></div><div class="resize-handle br" data-dir="br"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="bottom-toolbar">
+                <button id="tool-brush" class="tool-btn active" title="Boya (B)"><img src="icons/pen.png" alt="Pen"></button>
+                <button id="tool-eraser" class="tool-btn" title="Silgi (E)"><img src="icons/eraser.png" alt="Eraser"></button>
+                <button id="tool-fill" class="tool-btn" title="Kaplama (G)"><img src="icons/fill.png" alt="Fill"></button>
+                <button id="tool-picker" class="tool-btn" title="Damlalık (V)"><img src="icons/dropper.png" alt="Dropper"></button>
+                <button id="tool-select" class="tool-btn" title="Seç (M)"><img src="icons/select.png" alt="Select"></button>
+                <div class="tool-separator"></div>
+                <button id="tool-mirror" class="tool-btn action-icon-btn" title="Aynala (Mirror)"><img src="icons/mirror.png" alt="Mirror"></button>
+            </div>
+        </div>
+
+        <div id="right-sidebar">
+            <div class="sidebar-top">
+                <h3>Araç Ayarları</h3>
+                <hr>
+                <div id="settings-brush" class="tool-settings active-settings">
+                    <label>Boyut: <span id="brush-size-val">1px</span></label>
+                    <input type="range" id="brush-size-slider" min="1" max="32" value="1">
+                    <label style="margin-top: 15px;">Fırça Şekli:</label>
+                    <!-- KARE DEĞİL, ESKİSİ GİBİ GENİŞ DİKDÖRTGEN BUTONLAR -->
+                    <div class="shape-toggles">
+                        <button class="shape-btn active" data-tool="brush" data-shape="square" title="Kare">
+                            <img src="icons/kare.png" alt="Kare">
+                        </button>
+                        <button class="shape-btn" data-tool="brush" data-shape="circle" title="Yuvarlak">
+                            <img src="icons/yuvarlak.png" alt="Yuvarlak">
+                        </button>
+                    </div>
+                </div>
+                <div id="settings-eraser" class="tool-settings">
+                    <label>Boyut: <span id="eraser-size-val">1px</span></label>
+                    <input type="range" id="eraser-size-slider" min="1" max="32" value="1">
+                    <label style="margin-top: 15px;">Silgi Şekli:</label>
+                    <div class="shape-toggles">
+                        <button class="shape-btn active" data-tool="eraser" data-shape="square" title="Kare">
+                            <img src="icons/kare.png" alt="Kare">
+                        </button>
+                        <button class="shape-btn" data-tool="eraser" data-shape="circle" title="Yuvarlak">
+                            <img src="icons/yuvarlak.png" alt="Yuvarlak">
+                        </button>
+                    </div>
+                </div>
+                <div id="settings-fill" class="tool-settings">
+                    <label>Doldurma Tipi:</label>
+                    <div class="fill-toggles">
+                        <button class="fill-btn active" data-fill="contiguous" title="Temas edenleri boyar">Bitişik</button>
+                        <button class="fill-btn" data-fill="global" title="Tüm o rengi değiştirir">Tümü</button>
+                    </div>
+                </div>
+                <div id="settings-picker" class="tool-settings"><p class="info-text">Tıklanan pikselin rengini alır.</p></div>
+                <div id="settings-select" class="tool-settings"><p class="info-text">Sürükleyip alan seç. Boyutlandır veya taşı.</p></div>
+                
+                <hr>
+                <div style="display: flex; justify-content: center; margin-top: 15px;">
+                    <button id="btn-import-image" title="İçeri Aktar" class="big-square-btn">
+                        <img src="icons/openfile.png" alt="İçeri Aktar">
+                    </button>
+                </div>
+                <input type="file" id="file-import-input" accept="image/*" style="display: none;">
+            </div>
+
+            <div class="sidebar-bottom three-d-panel">
+                <div class="three-d-header">
+                    <button id="btn-toggle-3d" class="three-d-btn three-d-label">3D</button>
+                    <button id="btn-toggle-model" class="three-d-btn" title="Model Değiştir (İnce / Klasik)">
+                        <img src="icons/slim-classic.png" alt="Model">
+                    </button>
+                    <button id="btn-fullscreen-3d" class="three-d-btn fullscreen-logo" title="Tam Ekran">⛶</button>
+                </div>
+                
+                <div id="model-3d-container" class="docked invisible">
+                    <button id="btn-toggle-animation" title="Animasyonu Durdur/Başlat">
+                        <img id="anim-icon" src="icons/play.png" alt="Play">
+                    </button>
+                    <button id="btn-close-fullscreen-3d" title="Tam Ekrandan Çık">X</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="new-canvas-modal" class="modal-overlay hidden">
+        <div class="modal-content">
+            <h2>Yeni Sekme (Tuval)</h2>
+            <div class="input-group"><label>Genişlik (px):</label><input type="number" id="canvas-width-input" value="64" min="1" max="1024"></div>
+            <div class="input-group"><label>Yükseklik (px):</label><input type="number" id="canvas-height-input" value="64" min="1" max="1024"></div>
+            <button id="create-canvas-btn">Oluştur</button>
+        </div>
+    </div>
+
+    <script src="main.js"></script>
+</body>
+</html>
