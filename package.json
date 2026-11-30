@@ -1,6 +1,6 @@
 {
   "name": "oxes-skinforge",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "OxeSNetwork Resmi Piksel Editörü",
   "main": "index.js",
   "author": "Kahya Tilki",
@@ -41,6 +41,7 @@
       "provider": "github",
       "owner": "a1ioski",
       "repo": "OxesSkinforge"
-    }
+    },
+    "artifactName": "${productName}-${os}.${ext}"
   }
 }
