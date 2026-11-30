@@ -6,18 +6,18 @@
 
 ### Windows
 
-[↓ OxeS SkinForge Setup (.exe) indir](https://github.com/a1ioski/OxesSkinforge/releases)
+[↓ OxeS SkinForge Setup (.exe) indir](https://github.com/a1ioski/OxesSkinforge/releases/download/v1.0.1/OxeS-SkinForge-win.exe)
 
-1. Releases sayfasindan `.exe` kurulum dosyasini indir ve calistir.
+1. Indirdigin `.exe` dosyasini calistir.
 2. Windows "Windows bilgisayarinizi korudu" derse **Ek bilgi -> Yine de calistir** secenegine bas.
-3. Kurulumu tamamlayip uygulamayi ac.
+3. Kurulum adimlarini tamamlayip uygulamayi ac.
 
 ### Linux
 
-[↓ OxeS SkinForge (.AppImage) indir](https://github.com/a1ioski/OxesSkinforge/releases)
+[↓ OxeS SkinForge (.AppImage) indir](https://github.com/a1ioski/OxesSkinforge/releases/download/v1.0.1/OxeS-SkinForge-linux.AppImage)
 
-1. Releases sayfasindan `.AppImage` dosyasini indir.
-2. Dosyaya sag tiklayip **Ozellikler -> Izinler** altindan calistirma izni ver (veya `chmod +x OxeS*.AppImage` calistir) ve cift tiklayarak ac.
+1. Indirdigin `.AppImage` dosyasina sag tiklayip **Ozellikler -> Izinler** altindan calistirma izni ver (veya terminalde `chmod +x *.AppImage` calistir).
+2. Dosyaya cift tiklayarak uygulamayi baslat.
 
 ## Kaynak Koddan Calistirma
 
