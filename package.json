@@ -31,12 +31,12 @@
     ],
     "win": {
       "target": "nsis",
-      "icon": "icons/OxeSLogo.png"
+      "icon": "icons/oxes_logo.png"
     },
     "linux": {
       "target": "AppImage",
       "category": "Graphics",
-      "icon": "icons/OxeSLogo.png"
+      "icon": "icons/oxes_logo.png"
     },
     "publish": {
       "provider": "github",

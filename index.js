@@ -13,7 +13,7 @@ function createWindow () {
     minWidth: 1000,
     minHeight: 600,
     title: "OxeS SkinForge",
-    icon: path.join(__dirname, 'icons/OxeSLogo.png'), // YENİ: UYGULAMA LOGOSU!
+    icon: path.join(__dirname, 'icons/oxes_logo.png'), // YENİ: UYGULAMA LOGOSU!
     autoHideMenuBar: true,
     webPreferences: {
       nodeIntegration: true,
