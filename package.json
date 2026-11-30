@@ -4,8 +4,43 @@
   "description": "OxeSNetwork Resmi Piksel Editörü",
   "main": "index.js",
   "author": "Kahya Tilki",
-  "license": "ISC",
+  "license": "MIT",
   "dependencies": {
     "adm-zip": "^0.5.17"
+  },
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder",
+    "dist": "electron-builder --publish never"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.oxesnetwork.skinforge",
+    "productName": "OxeS SkinForge",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "**/*",
+      "!dist/**",
+      "!.github/**"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "icons/OxeSLogo.png"
+    },
+    "linux": {
+      "target": "AppImage",
+      "category": "Graphics",
+      "icon": "icons/OxeSLogo.png"
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "a1ioski",
+      "repo": "OxesSkinforge"
+    }
   }
 }
