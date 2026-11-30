@@ -20,7 +20,8 @@
                 <div id="color-palette"></div>
             </div>
             
-            <div class="sidebar-bottom color-picker-section">
+            <div class="sidebar-v-splitter" title="Üst/Alt Boyutu Ayarla"></div>
+                <div class="sidebar-bottom color-picker-section">
                 <label style="color: #ccc;">Renk Seçici</label>
                 <div id="custom-color-picker">
                     <canvas id="colorArea" width="208" height="130"></canvas>
@@ -41,9 +42,18 @@
         <div id="center-workspace">
             <div id="editor-container">
                 <div id="home-screen" class="hidden">
-  <div id="panorama-scene"><div id="panorama-cube"><div class="pano-face pano-front"></div><div class="pano-face pano-right"></div><div class="pano-face pano-back"></div><div class="pano-face pano-left"></div><div class="pano-face pano-top"></div><div class="pano-face pano-bottom"></div></div></div>
-  <div id="home-foreground" style="position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:16px;"><img id="home-main-logo" src="icons/oxes_logo.png" alt="OxeS Skinforge" style="width:110px;height:110px;object-fit:contain;border-radius:18px;box-shadow:0 8px 24px rgba(0,0,0,0.6);">
+                    <div id="panorama-scene">
+                        <div id="panorama-cube">
+                            <div class="pano-face pano-front"></div>
+                            <div class="pano-face pano-right"></div>
+                            <div class="pano-face pano-back"></div>
+                            <div class="pano-face pano-left"></div>
+                            <div class="pano-face pano-top"></div>
+                            <div class="pano-face pano-bottom"></div>
+                        </div>
+                    </div>
                     <div class="home-content">
+                        <img id="home-main-logo" src="icons/oxes_logo.png" alt="OxeS Skinforge" style="width:112px;height:112px;object-fit:contain;border-radius:18px;box-shadow:0 8px 24px rgba(0,0,0,0.65);margin-bottom:20px;">
                         <div class="home-buttons">
                             <button id="btn-home-new" class="home-btn">Yeni Dosya</button>
                             <button id="btn-home-open" class="home-btn">Dosya Aç</button>
@@ -125,7 +135,8 @@
                 <input type="file" id="file-import-input" accept="image/*" style="display: none;">
             </div>
 
-            <div class="sidebar-bottom three-d-panel">
+            <div class="sidebar-v-splitter" title="Üst/Alt Boyutu Ayarla"></div>
+                <div class="sidebar-bottom three-d-panel">
                 <div class="three-d-header">
                     <button id="btn-toggle-3d" class="three-d-btn three-d-label">3D</button>
                     <button id="btn-toggle-model" class="three-d-btn" title="Model Değiştir (İnce / Klasik)">
@@ -144,16 +155,34 @@
         </div>
     </div>
 
-    <div id="new-canvas-modal" class="modal-overlay hidden">
-        <div class="modal-content">
-            <h2>Yeni Sekme (Tuval)</h2>
-            <div class="input-group"><label>Genişlik (px):</label><input type="number" id="canvas-width-input" value="64" min="1" max="1024"></div>
-            <div class="input-group"><label>Yükseklik (px):</label><input type="number" id="canvas-height-input" value="64" min="1" max="1024"></div>
+        <div id="new-canvas-modal" class="modal-overlay hidden">
+        <div class="modal-content modern-new-canvas">
+            <h2>Yeni Tuval</h2>
+            <div class="input-group">
+                <label for="canvas-width-input">Genişlik</label>
+                <div class="stepper-box">
+                    <input type="number" id="canvas-width-input" value="64" min="1" max="1024">
+                    <div class="stepper-btns">
+                        <button type="button" class="stepper-btn up" data-target="canvas-width-input" aria-label="Arttır">▲</button>
+                        <button type="button" class="stepper-btn down" data-target="canvas-width-input" aria-label="Azalt">▼</button>
+                    </div>
+                </div>
+            </div>
+            <div class="input-group">
+                <label for="canvas-height-input">Yükseklik</label>
+                <div class="stepper-box">
+                    <input type="number" id="canvas-height-input" value="64" min="1" max="1024">
+                    <div class="stepper-btns">
+                        <button type="button" class="stepper-btn up" data-target="canvas-height-input" aria-label="Arttır">▲</button>
+                        <button type="button" class="stepper-btn down" data-target="canvas-height-input" aria-label="Azalt">▼</button>
+                    </div>
+                </div>
+            </div>
             <button id="create-canvas-btn">Oluştur</button>
         </div>
     </div>
 
-    <script src="main.js"></script>
+<script src="main.js"></script>
 
 <div id="app-version-badge" style="position:fixed;right:10px;bottom:8px;font-size:12px;opacity:0.65;pointer-events:none;z-index:9999;font-family:monospace;">v...</div>
 <script>(function(){const el=document.getElementById("app-version-badge");const ver=(window.api&&window.api.appVersion)||(typeof require!=="undefined"&&(()=>{try{return require("electron").ipcRenderer.sendSync("get-app-version");}catch(e){return null;}})());if(el&&ver)el.textContent="v"+String(ver).replace(/^v/,"");})();</script>

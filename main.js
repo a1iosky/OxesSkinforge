@@ -32,7 +32,7 @@ function updateSliderThumb(slider, value) {
     slider.style.setProperty('--thumb-size', `${thumbSize}px`);
 }
 
-let tabs = [{ id: 'home', name: '<img src="./icons/menubutton.png" alt="Ana Menü" style="height: 28px; display: block; image-rendering: pixelated;">', isHome: true }];
+let tabs = [{ id: 'home', name: '<img src="./icons/oxes_logo.png" alt="Ana Menü" style="height: 28px; display: block; image-rendering: pixelated;">', isHome: true }];
 let activeTabId = 'home';
 let tabCounter = 1;
 
@@ -669,3 +669,116 @@ switchTab('home');
 window.addEventListener("keydown", (e) => { if (e.key === "Escape") { const m = document.getElementById("new-canvas-modal"); if (m && !m.classList.contains("hidden")) { e.preventDefault(); e.stopPropagation(); m.classList.add("hidden"); } } }, true);
 
 window.addEventListener('keydown', (e) => { if (e.key === 'Escape') { const m = document.getElementById('new-canvas-modal'); if (m && !m.classList.contains('hidden')) { e.preventDefault(); e.stopPropagation(); m.classList.add('hidden'); } } }, true);
+
+
+
+/* === V-SPLITTER HANDLER === */
+(function initSidebarSplitters() {
+    function bind() {
+        document.querySelectorAll('.sidebar-v-splitter').forEach(splitter => {
+            if (splitter.dataset.vSplitterBound === '1') return;
+            splitter.dataset.vSplitterBound = '1';
+
+            splitter.addEventListener('mousedown', (e) => {
+                if (e.button !== 0) return;
+                const sidebar = splitter.closest('.sidebar') || splitter.parentElement;
+                if (!sidebar) return;
+                const topEl = sidebar.querySelector('.sidebar-top');
+                if (!topEl) return;
+
+                e.preventDefault();
+                const startY = e.clientY;
+                const startHeight = topEl.getBoundingClientRect().height;
+                splitter.classList.add('dragging');
+                document.body.style.cursor = 'row-resize';
+
+                function onMove(ev) {
+                    const maxH = Math.max(120, sidebar.getBoundingClientRect().height - 110);
+                    const nextH = Math.max(70, Math.min(maxH, startHeight + (ev.clientY - startY)));
+                    topEl.style.setProperty('flex', `0 0 ${Math.round(nextH)}px`, 'important');
+                    topEl.style.setProperty('height', `${Math.round(nextH)}px`, 'important');
+                }
+
+                function onUp() {
+                    splitter.classList.remove('dragging');
+                    document.body.style.cursor = '';
+                    window.removeEventListener('mousemove', onMove);
+                    window.removeEventListener('mouseup', onUp);
+                }
+
+                window.addEventListener('mousemove', onMove);
+                window.addEventListener('mouseup', onUp);
+            });
+        });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', bind);
+    } else {
+        bind();
+    }
+    setTimeout(bind, 100);
+})();
+
+
+
+
+
+
+
+
+/* === WORKING SIDEBAR RESIZE JS === */
+(function () {
+function initSplitters() {
+    document.querySelectorAll('.sidebar-v-splitter').forEach((splitter) => {
+        if (splitter.dataset.cleanSplitter === '1') return;
+        splitter.dataset.cleanSplitter = '1';
+
+        splitter.addEventListener('pointerdown', (e) => {
+            if (e.button !== 0) return;
+            const container = splitter.parentElement;
+            if (!container) return;
+            const topPanel = container.querySelector('.sidebar-top');
+            if (!topPanel) return;
+
+            e.preventDefault();
+            e.stopPropagation();
+
+            const originY = e.clientY;
+            const originHeight = topPanel.getBoundingClientRect().height;
+            const minHeight = 80;
+            const maxHeight = Math.max(minHeight + 40, container.getBoundingClientRect().height - 120);
+
+            topPanel.style.setProperty('box-sizing', 'border-box', 'important');
+            topPanel.style.setProperty('flex', 'none', 'important');
+            topPanel.style.setProperty('max-height', 'none', 'important');
+            topPanel.style.setProperty('height', `${Math.round(originHeight)}px`, 'important');
+
+            splitter.classList.add('dragging');
+            document.body.style.cursor = 'row-resize';
+
+            const onPointerMove = (ev) => {
+                const diffY = ev.clientY - originY;
+                const targetHeight = Math.max(minHeight, Math.min(maxHeight, Math.round(originHeight + diffY)));
+                topPanel.style.setProperty('height', `${targetHeight}px`, 'important');
+            };
+
+            const onPointerUp = () => {
+                splitter.classList.remove('dragging');
+                document.body.style.cursor = '';
+                window.removeEventListener('pointermove', onPointerMove);
+                window.removeEventListener('pointerup', onPointerUp);
+                window.removeEventListener('pointercancel', onPointerUp);
+            };
+
+            window.addEventListener('pointermove', onPointerMove);
+            window.addEventListener('pointerup', onPointerUp);
+            window.addEventListener('pointercancel', onPointerUp);
+        });
+    });
+}
+
+initSplitters();
+document.addEventListener('DOMContentLoaded', initSplitters);
+window.addEventListener('load', initSplitters);
+})();

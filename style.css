@@ -1,7 +1,7 @@
 @font-face {
     font-family: 'GintoNord';
-    src: url('fonts/Minecraft.ttf') format('truetype');
-    font-weight: normal;
+    src: url('fonts/ABCGintoNord-Black-Trial-BF651b7b7719b0f.otf') format('opentype');
+    font-weight: 900;
     font-style: normal;
 }
 
@@ -26,7 +26,7 @@ input, button { font-family: 'GintoNord', monospace; font-size: 20px; }
 .home-tab-btn:hover { transform: scale(1.1); }
 .home-tab-btn.active { filter: drop-shadow(0 0 8px rgba(65,166,246,0.8)); }
 
-#btn-add-tab { background: transparent; color: #aaa; border: none; font-size: 30px; margin-left: 5px; height: 34px; width: 34px; cursor: pointer; display: flex; justify-content: center; align-items: center; border-radius: 6px 6px 0 0; }
+#btn-add-tab { background: transparent; color: #bbb; border: none; font-family: 'Baloo2', 'Fredoka', sans-serif; font-weight: 400; font-size: 24px; line-height: 1; margin-left: 5px; height: 34px; width: 34px; cursor: pointer; display: flex; justify-content: center; align-items: center; border-radius: 6px 6px 0 0; }
 #btn-add-tab:hover { background-color: #333; color: white; }
 
 #app { display: flex; flex-direction: row; width: 100%; flex-grow: 1; overflow: hidden; position: relative; }
@@ -136,17 +136,14 @@ input[type="range"]::-webkit-slider-thumb {
 #home-screen { 
     position: absolute; 
     top: 0; left: 0; width: 100%; height: 100%; 
-    background-color: #1a1a1a; 
-    background-image: url('icons/OxeSMenu.png'); 
-    background-position: center;
-    background-size: cover;
-    background-repeat: no-repeat;
+    background-color: #0d1117; 
     display: flex; justify-content: center; align-items: center; 
     z-index: 20; 
+    overflow: hidden;
 }
 #home-screen.hidden { display: none; }
 
-.home-content { text-align: center; padding: 60px 80px; border-radius: 16px; backdrop-filter: blur(5px); }
+.home-content { text-align: center; padding: 60px 80px; border-radius: 16px; }
 
 .home-buttons { display: flex; flex-direction: column; gap: 15px; align-items: center; }
 .home-btn { background-color: #727272; border: 2px solid #000; border-radius: 0; box-shadow: inset 2px 2px #989898, inset -2px -2px #3B3B3B; width: 380px; height: 48px; color: #fff; text-shadow: 2px 2px 0px #3F3F3F; font-size: 24px; cursor: pointer; display: flex; justify-content: center; align-items: center; transition: background-color 0.1s; }
@@ -190,14 +187,323 @@ input[type="range"]::-webkit-slider-thumb {
 
 #model-3d-container.fullscreen #btn-close-fullscreen-3d { right: 25px; background: #f44336; color: white; border: 2px solid #fff; font-family: sans-serif; font-weight: bold; }
 #model-3d-container.fullscreen #btn-close-fullscreen-3d:hover { background-color: #d32f2f; transform: scale(1.1); }
-#home-screen { position: relative; overflow: hidden; }
-#panorama-scene { position: absolute; inset: 0; perspective: 700px; overflow: hidden; z-index: 0; pointer-events: none; }
-#panorama-cube { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; animation: panoRotate 90s linear infinite; }
-.pano-face { position: absolute; width: 140vmax; height: 140vmax; left: 50%; top: 50%; margin-left: -70vmax; margin-top: -70vmax; background-size: cover; background-position: center; opacity: 0.9; }
-.pano-front  { background-image: url("icons/panorama_0.png"); transform: translateZ(-65vmax); }
-.pano-right  { background-image: url("icons/panorama_1.png"); transform: rotateY(90deg) translateZ(-65vmax); }
-.pano-back   { background-image: url("icons/panorama_2.png"); transform: rotateY(180deg) translateZ(-65vmax); }
-.pano-left   { background-image: url("icons/panorama_3.png"); transform: rotateY(-90deg) translateZ(-65vmax); }
-.pano-top    { background-image: url("icons/panorama_4.png"); transform: rotateX(90deg) translateZ(-65vmax); }
-.pano-bottom { background-image: url("icons/panorama_5.png"); transform: rotateX(-90deg) translateZ(-65vmax); }
-@keyframes panoRotate { 0% { transform: rotateX(6deg) rotateY(0deg); } 50% { transform: rotateX(-6deg) rotateY(180deg); } 100% { transform: rotateX(6deg) rotateY(360deg); } }
+50% { transform: rotateX(-6deg) rotateY(180deg); } 100% { transform: rotateX(6deg) rotateY(360deg); } }
+
+
+#home-screen.hidden { display: none !important; }
+
+#panorama-scene {
+    position: absolute;
+    inset: 0;
+    perspective: 750px;
+    overflow: hidden;
+    z-index: 0;
+    pointer-events: none;
+}
+
+#panorama-cube {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    transform-style: preserve-3d;
+    animation: panoRotate 95s linear infinite;
+}
+
+.pano-face {
+    position: absolute;
+    width: 150vmax;
+    height: 150vmax;
+    left: 50%;
+    top: 50%;
+    margin-left: -75vmax;
+    margin-top: -75vmax;
+    background-size: cover;
+    background-position: center;
+    backface-visibility: hidden;
+}
+
+.pano-front  { background-image: url('icons/panorama_0.png'); transform: translateZ(-75vmax); }
+.pano-right  { background-image: url('icons/panorama_1.png'); transform: rotateY(90deg) translateZ(-75vmax); }
+.pano-back   { background-image: url('icons/panorama_2.png'); transform: rotateY(180deg) translateZ(-75vmax); }
+.pano-left   { background-image: url('icons/panorama_3.png'); transform: rotateY(-90deg) translateZ(-75vmax); }
+.pano-top    { background-image: url('icons/panorama_4.png'); transform: rotateX(90deg) translateZ(-75vmax); }
+.pano-bottom { background-image: url('icons/panorama_5.png'); transform: rotateX(-90deg) translateZ(-75vmax); }
+
+@keyframes panoRotate {
+    0%   { transform: rotateX(5deg) rotateY(0deg); }
+    50%  { transform: rotateX(-5deg) rotateY(180deg); }
+    100% { transform: rotateX(5deg) rotateY(360deg); }
+}
+
+.home-content {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+
+/* === SITE KARTLAR & FONT SISTEMI === */
+@font-face {
+    font-family: 'SiteBungee';
+    src: url('assets/site-kartlar-font/font/Bungee-Regular.ttf') format('truetype');
+    font-weight: 400;
+    font-style: normal;
+}
+
+@font-face {
+    font-family: 'SiteFredoka';
+    src: url('assets/site-kartlar-font/font/Fredoka-Bold.ttf') format('truetype');
+    font-weight: 700;
+    font-style: normal;
+}
+
+@font-face {
+    font-family: 'SiteBaloo';
+    src: url('assets/site-kartlar-font/font/Baloo2-Bold.ttf') format('truetype');
+    font-weight: 700;
+    font-style: normal;
+}
+
+/* Küçük metinler: SiteBaloo */
+body, label, span, input, .modal-content .input-group, .tab {
+    font-family: 'SiteBaloo', 'GintoNord', sans-serif;
+}
+
+/* Orta başlık ve kontrol metinleri: SiteFredoka */
+.sidebar-top h3, .fill-btn, .tab.active {
+    font-family: 'SiteFredoka', 'SiteBaloo', sans-serif;
+}
+
+/* Büyük / vurgulu buton ve başlıklar: SiteBungee */
+.home-btn, .modal-content h2, .three-d-label, #create-canvas-btn {
+    font-family: 'SiteBungee', 'SiteFredoka', sans-serif;
+    letter-spacing: 1px;
+}
+
+/* Sol ve Sağ Paneller - Sol / Sağ Kart Görselleri */
+#left-sidebar .sidebar-top,
+#left-sidebar .sidebar-bottom {
+    background-image: linear-gradient(rgba(15, 18, 26, 0.72), rgba(15, 18, 26, 0.82)), url('assets/site-kartlar-font/kartlar/kart_discord_sol.png');
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
+}
+
+#right-sidebar .sidebar-top,
+#right-sidebar .sidebar-bottom {
+    background-image: linear-gradient(rgba(15, 18, 26, 0.72), rgba(15, 18, 26, 0.82)), url('assets/site-kartlar-font/kartlar/kart_discord_sag.png');
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
+}
+
+/* Ana Menü Butonları - Sol & Sağ Kartlar */
+.home-btn {
+    background-color: transparent !important;
+    border: none !important;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55) !important;
+    background-size: 100% 100% !important;
+    background-repeat: no-repeat !important;
+    background-position: center !important;
+    width: 390px;
+    height: 62px;
+    font-size: 22px;
+    color: #ffffff;
+    text-shadow: 0 3px 8px rgba(0, 0, 0, 0.85);
+    transition: transform 0.16s ease, filter 0.16s ease;
+}
+
+.home-btn:nth-child(odd) {
+    background-image: url('assets/site-kartlar-font/kartlar/kart_mavi_sol.png') !important;
+}
+
+.home-btn:nth-child(even) {
+    background-image: url('assets/site-kartlar-font/kartlar/kart_camgobegi_sag.png') !important;
+}
+
+.home-btn:hover {
+    transform: translateY(-2px) scale(1.02);
+    filter: brightness(1.08);
+}
+
+.home-btn:active {
+    transform: translateY(1px) scale(0.99);
+    filter: brightness(0.95);
+}
+
+/* Araç Butonları & Şekil/Dolgu Butonları - Kart Görünümlü */
+.tool-btn {
+    background-color: #202430;
+    background-image: linear-gradient(rgba(18, 22, 32, 0.55), rgba(18, 22, 32, 0.65)), url('assets/site-kartlar-font/kartlar/kart_gri_sol.png');
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.tool-btn:nth-even, .tool-btn:nth-child(even) {
+    background-image: linear-gradient(rgba(18, 22, 32, 0.55), rgba(18, 22, 32, 0.65)), url('assets/site-kartlar-font/kartlar/kart_gri_sag.png');
+}
+
+.tool-btn.active {
+    background-image: linear-gradient(rgba(65, 166, 246, 0.25), rgba(65, 166, 246, 0.35)), url('assets/site-kartlar-font/kartlar/kart_mavi_sol.png');
+    border-color: #41a6f6;
+}
+
+.shape-btn, .fill-btn {
+    background-image: linear-gradient(rgba(20, 24, 34, 0.6), rgba(20, 24, 34, 0.7)), url('assets/site-kartlar-font/kartlar/kart_gri_sol.png');
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
+    color: #fff;
+}
+
+.shape-btn.active, .fill-btn.active {
+    background-image: linear-gradient(rgba(65, 166, 246, 0.25), rgba(65, 166, 246, 0.35)), url('assets/site-kartlar-font/kartlar/kart_mavi_sag.png');
+    border-color: #41a6f6;
+}
+
+/* Modal Kartı */
+.modal-content {
+    background-color: #181c26;
+    background-image: linear-gradient(rgba(16, 20, 28, 0.78), rgba(16, 20, 28, 0.86)), url('assets/site-kartlar-font/kartlar/kart_discord_sol.png');
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+
+
+
+/* === SIDEBAR V-SPLITTER === */
+.sidebar-v-splitter {
+    height: 8px;
+    min-height: 8px;
+    background: rgba(255, 255, 255, 0.14);
+    cursor: row-resize;
+    flex-shrink: 0;
+    position: relative;
+    z-index: 25;
+    transition: background 0.15s ease;
+    border-top: 1px solid rgba(0, 0, 0, 0.65);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.sidebar-v-splitter::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: 36px;
+    height: 2px;
+    border-radius: 2px;
+    background: rgba(255, 255, 255, 0.38);
+}
+.sidebar-v-splitter:hover,
+.sidebar-v-splitter.dragging {
+    background: #41a6f6;
+}
+.sidebar-top {
+    flex: 0 0 auto;
+    min-height: 80px;
+}
+.sidebar-bottom {
+    flex: 1 1 auto;
+    min-height: 100px;
+    overflow-y: auto;
+}
+
+
+/* === HIDE HORIZONTAL OVERFLOW === */
+html, body, #app, .main-layout, .sidebar, .sidebar-top, .sidebar-bottom {
+    max-width: 100%;
+    overflow-x: hidden !important;
+}
+
+
+
+/* === NO TEXT SELECT & WORKING V-SPLITTER === */
+body,
+button,
+img,
+svg,
+label,
+h1, h2, h3, h4,
+.sidebar,
+.sidebar-top,
+.sidebar-bottom,
+.toolbar,
+.top-bar,
+.tab-bar,
+.modal-overlay {
+    -webkit-user-select: none !important;
+    user-select: none !important;
+    -webkit-user-drag: none;
+}
+
+input,
+textarea,
+[contenteditable="true"] {
+    -webkit-user-select: text !important;
+    user-select: text !important;
+}
+
+::selection {
+    background: transparent;
+    color: inherit;
+}
+
+.sidebar {
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+}
+
+.sidebar-top {
+    flex: 0 0 240px !important;
+    min-height: 70px !important;
+    max-height: 75vh !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+}
+
+.sidebar-bottom {
+    flex: 1 1 auto !important;
+    min-height: 80px !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+}
+
+.sidebar-v-splitter {
+    height: 10px !important;
+    min-height: 10px !important;
+    flex: 0 0 10px !important;
+    background: rgba(65, 166, 246, 0.35) !important;
+    cursor: row-resize !important;
+    position: relative !important;
+    z-index: 50 !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.16);
+    border-bottom: 1px solid rgba(0, 0, 0, 0.75);
+}
+
+.sidebar-v-splitter::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: 44px;
+    height: 3px;
+    border-radius: 2px;
+    background: rgba(255, 255, 255, 0.85);
+}
+
+.sidebar-v-splitter:hover,
+.sidebar-v-splitter.dragging {
+    background: #41a6f6 !important;
+}
+
+/* === SPLITTER ANCHOR FIX === */
+.sidebar-top,
+.sidebar-bottom {
+box-sizing: border-box !important;
+overflow-anchor: none !important;
+}
