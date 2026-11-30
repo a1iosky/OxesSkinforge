@@ -1,4 +1,5 @@
 const { app, BrowserWindow, ipcMain, dialog } = require('electron');
+const { autoUpdater } = require('electron-updater');
 const path = require('path');
 const fs = require('fs');
 
@@ -31,7 +32,36 @@ function createWindow () {
   });
 }
 
-app.whenReady().then(createWindow);
+
+function setupAutoUpdater() {
+  if (!app.isPackaged) return;
+
+  autoUpdater.on('update-downloaded', async (info) => {
+    if (!win) return;
+    const { response } = await dialog.showMessageBox(win, {
+      type: 'info',
+      title: 'Güncelleme Hazır',
+      message: `OxeS SkinForge v${info.version} indirildi.`,
+      detail: 'Güncellemeyi tamamlamak için uygulama yeniden başlatılsın mı?',
+      buttons: ['Yeniden Başlat ve Kur', 'Daha Sonra'],
+      defaultId: 0,
+      cancelId: 1
+    });
+    if (response === 0) {
+      isForceQuit = true;
+      autoUpdater.quitAndInstall();
+    }
+  });
+
+  autoUpdater.checkForUpdatesAndNotify().catch((err) => {
+    console.error("Güncelleme kontrol hatası:", err);
+  });
+}
+
+app.whenReady().then(() => {
+  createWindow();
+  setupAutoUpdater();
+});
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') {
