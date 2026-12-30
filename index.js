@@ -1,126 +1,105 @@
-const { app, BrowserWindow, ipcMain, dialog } = require('electron');
+const { app, BrowserWindow, Menu, dialog, ipcMain, shell } = require('electron');
 const { autoUpdater } = require('electron-updater');
 const path = require('path');
 const fs = require('fs');
-
-let win;
-let isForceQuit = false;
-
-function createWindow () {
-  win = new BrowserWindow({
-    width: 1280,
-    height: 720,
-    minWidth: 1000,
-    minHeight: 600,
-    title: "OxeS SkinForge",
-    title: 'OxesSkinforge',
-    icon: path.join(__dirname, 'icons/oxes_logo.png'), // YENİ: UYGULAMA LOGOSU!
-    autoHideMenuBar: true,
-    webPreferences: {
-      nodeIntegration: true,
-      contextIsolation: false
-    }
-  });
-
-  win.loadFile('index.html');
-
-  // X (Kapat) tuşuna basıldığında programın anında kapanmasını durdurur, arayüze sorar.
-  win.on('close', (e) => {
-    if (!isForceQuit) {
-      e.preventDefault(); 
-      win.webContents.send('request-app-close'); 
-    }
-  });
-}
-
-
-function setupAutoUpdater() {
-  if (!app.isPackaged) return;
-
-  autoUpdater.on('update-downloaded', async (info) => {
-    if (!win) return;
-    const { response } = await dialog.showMessageBox(win, {
-      type: 'info',
-      title: 'Güncelleme Hazır',
-      message: `OxeS SkinForge v${info.version} indirildi.`,
-      detail: 'Güncellemeyi tamamlamak için uygulama yeniden başlatılsın mı?',
-      buttons: ['Yeniden Başlat ve Kur', 'Daha Sonra'],
-      defaultId: 0,
-      cancelId: 1
-    });
-    if (response === 0) {
-      isForceQuit = true;
-      autoUpdater.quitAndInstall();
-    }
-  });
-
-  autoUpdater.checkForUpdatesAndNotify().catch((err) => {
-    console.error("Güncelleme kontrol hatası:", err);
-  });
-}
-
-app.setName('OxesSkinforge');
-app.whenReady().then(() => {
-  createWindow();
-  setupAutoUpdater();
-});
-
-app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') {
-    app.quit();
-  }
-});
-
-// --- DOSYA KAYDETME VE UYARI SİSTEMİ (IPC) ---
-
-// Yeni bir dosya için "Farklı Kaydet" penceresi açar
-ipcMain.handle('save-file-dialog', async (event, defaultName) => {
-    const { filePath } = await dialog.showSaveDialog(win, {
-        title: 'Skini Kaydet',
-        defaultPath: defaultName.replace(/\*/g, '').trim() || 'skin.png',
-        filters: [{ name: 'PNG Resim', extensions: ['png'] }]
-    });
-    return filePath;
-});
-
-// Veriyi doğrudan diskin üzerine yazar
-ipcMain.handle('save-file-data', async (event, filePath, base64Data) => {
-    try {
-        const base64Image = base64Data.replace(/^data:image\/png;base64,/, "");
-        fs.writeFileSync(filePath, base64Image, 'base64');
-        return true;
-    } catch (err) {
-        console.error("Kaydetme hatası:", err);
-        return false;
-    }
-});
-
-// Kaydedilmemiş dosya kapatılırken çıkan o meşhur uyarı penceresi
-ipcMain.handle('show-unsaved-warning', async (event, tabName) => {
-    const cleanName = tabName.replace(/\*/g, '').trim();
-    const { response } = await dialog.showMessageBox(win, {
-        type: 'warning',
-        title: 'Kaydedilmemiş Değişiklikler',
-        message: `"${cleanName}" dosyasında kaydedilmemiş değişiklikler var.\nÇıkmadan önce kaydetmek ister misiniz?`,
-        buttons: ['Kaydet', 'Kaydetme', 'İptal'],
-        defaultId: 0,
-        cancelId: 2
-    });
-    return response; // 0: Kaydet, 1: Kaydetme, 2: İptal
-});
-
-// Arayüz "Bütün sekmeler temiz, artık kapanabilirsin" dediğinde çalışır
-ipcMain.on('confirm-app-close', () => {
-    isForceQuit = true;
-    app.quit();
-});
-const { ipcMain: _ipcMain, app: _app } = require("electron");
-_ipcMain.on("get-app-version", (e) => { e.returnValue = _app.getVersion(); });
-
-// --- DISCORD RICH PRESENCE ---
 const net = require('net');
 const crypto = require('crypto');
 const os = require('os');
+
+const RESIMLER = ['png', 'jpg', 'jpeg', 'webp', 'bmp', 'gif'];
+/** Komut satırından / "Birlikte aç" ile gelen resimler */
+const resimler = (argv, cwd) => argv.slice(1).filter(a => !a.startsWith('-') && RESIMLER.includes(path.extname(a).slice(1).toLowerCase())).map(a => path.resolve(cwd, a)).filter(a => fs.existsSync(a));
+
+let win = null;
+let kapanabilir = false;
+
+function createWindow() {
+    win = new BrowserWindow({
+        width: 1280, height: 760, minWidth: 1040, minHeight: 640,
+        title: 'OxeS SkinForge', backgroundColor: '#0f1016',
+        icon: path.join(__dirname, 'icons/oxes_logo.png'),
+        autoHideMenuBar: true,
+        webPreferences: { nodeIntegration: true, contextIsolation: false }
+    });
+    win.loadFile('index.html');
+
+    // Pencere yalnız uygulamanın kendi sayfasını gösterir
+    win.webContents.on('will-navigate', e => e.preventDefault());
+    win.webContents.setWindowOpenHandler(({ url }) => { if (/^https:/.test(url)) shell.openExternal(url); return { action: 'deny' }; });
+
+    // Kapatırken önce arayüz kaydedilmemiş sekmeleri sorar. Arayüz çöktüyse pencere yine kapanır.
+    win.on('close', e => {
+        if (kapanabilir || win.webContents.isCrashed()) return;
+        e.preventDefault();
+        win.webContents.send('request-app-close');
+    });
+    win.on('closed', () => { win = null; });
+}
+
+function setupAutoUpdater() {
+    if (!app.isPackaged) return;
+    autoUpdater.on('update-downloaded', async info => {
+        if (!win) return;
+        const { response } = await dialog.showMessageBox(win, {
+            type: 'info', title: 'Güncelleme Hazır',
+            message: `OxeS SkinForge v${info.version} indirildi.`,
+            detail: 'Şimdi yeniden başlatılsın mı? Kaydetmediğin çizimler açılışta geri gelir.',
+            buttons: ['Yeniden Başlat ve Kur', 'Daha Sonra'], defaultId: 0, cancelId: 1
+        });
+        if (response === 0) { kapanabilir = true; autoUpdater.quitAndInstall(); }
+    });
+    autoUpdater.on('error', err => console.error('Güncelleme hatası:', err.message));
+    autoUpdater.checkForUpdates().catch(() => {});
+}
+
+app.setName('OxesSkinforge');
+// İkinci kez açılırsa yeni pencere yerine açık olan öne gelir
+if (!app.requestSingleInstanceLock()) app.quit();
+else {
+    app.on('second-instance', (_e, argv, cwd) => {
+        if (!win) return;
+        if (win.isMinimized()) win.restore();
+        win.focus();
+        const l = resimler(argv, cwd);
+        if (l.length) win.webContents.send('open-files', l);
+    });
+    app.whenReady().then(() => {
+        Menu.setApplicationMenu(null);     // menü tuşları (Ctrl+W, Ctrl+R) sekmelerin tuşlarını ezmesin
+        createWindow();
+        setupAutoUpdater();
+    });
+}
+app.on('window-all-closed', () => app.quit());
+
+// --- DOSYA VE UYARI PENCERELERİ ---
+ipcMain.on('get-app-version', e => { e.returnValue = app.getVersion(); });
+ipcMain.handle('start-files', () => resimler(process.argv, process.cwd()));
+
+ipcMain.handle('open-file-dialog', async (_event, baslik) => {
+    const { filePaths } = await dialog.showOpenDialog(win, { title: baslik, properties: ['openFile', 'multiSelections'], filters: [{ name: 'Skin / PNG', extensions: RESIMLER }] });
+    return filePaths;
+});
+ipcMain.handle('save-file-dialog', async (_event, { baslik, ad }) => {
+    const { filePath } = await dialog.showSaveDialog(win, { title: baslik, defaultPath: ad, filters: [{ name: 'PNG', extensions: ['png'] }] });
+    return filePath;
+});
+ipcMain.handle('save-file-data', (_event, filePath, dataUrl) => {
+    try {
+        fs.writeFileSync(filePath, Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64'));
+        return true;
+    } catch (err) {
+        console.error('Kaydetme hatası:', err.message);
+        return false;
+    }
+});
+/** 0: kaydet, 1: kaydetme, 2: vazgeç */
+ipcMain.handle('show-unsaved-warning', async (_event, { baslik, mesaj, dugmeler }) => {
+    const { response } = await dialog.showMessageBox(win, { type: 'warning', title: baslik, message: mesaj, buttons: dugmeler, defaultId: 0, cancelId: 2 });
+    return response;
+});
+ipcMain.on('confirm-app-close', () => { kapanabilir = true; app.quit(); });
+
+// --- DISCORD RICH PRESENCE ---
 
 // Discord Developer Portal -> General Information -> Application ID
 const DISCORD_CLIENT_ID = process.env.OXES_DISCORD_CLIENT_ID || '1576946110268842057';
@@ -134,6 +113,7 @@ const DiscordPresence = (() => {
     let startTimestamp = Math.floor(Date.now() / 1000);
     let currentDetails = 'Piksel düzenleniyor';
     let currentState = 'OxesSkinforge';
+    let acik = false;
 
     function getIpcPaths() {
         if (process.platform === 'win32') {
@@ -248,7 +228,7 @@ const DiscordPresence = (() => {
     }
 
     function scheduleReconnect() {
-        if (reconnectTimer) return;
+        if (reconnectTimer || !acik) return;
         reconnectTimer = setTimeout(() => {
             reconnectTimer = null;
             connectNext(0);
@@ -256,7 +236,7 @@ const DiscordPresence = (() => {
     }
 
     function connectNext(idx) {
-        if (connected || connecting) return;
+        if (!acik || connected || connecting) return;
         const paths = getIpcPaths();
         if (idx >= paths.length) {
             scheduleReconnect();
@@ -300,6 +280,8 @@ const DiscordPresence = (() => {
     }
 
     function start() {
+        if (acik) return;
+        acik = true;
         startTimestamp = Math.floor(Date.now() / 1000);
         connectNext(0);
     }
@@ -311,16 +293,10 @@ const DiscordPresence = (() => {
     }
 
     function stop() {
+        acik = false;
         if (reconnectTimer) {
             clearTimeout(reconnectTimer);
             reconnectTimer = null;
-        }
-        if (connected && socket && !socket.destroyed) {
-            sendPacket(1, {
-                cmd: 'SET_ACTIVITY',
-                args: { pid: process.pid, activity: null },
-                nonce: `${Date.now()}-clear`
-            });
         }
         cleanupSocket();
     }
@@ -328,16 +304,11 @@ const DiscordPresence = (() => {
     return { start, updateActivity, stop };
 })();
 
-app.whenReady().then(() => {
-    DiscordPresence.start();
-});
+// Ayarlar » Discord'da göster
+ipcMain.on('discord-presence-enabled', (_event, on) => on ? DiscordPresence.start() : DiscordPresence.stop());
 
 ipcMain.on('discord-presence-update', (_event, payload) => {
-    if (!payload) return;
-    DiscordPresence.updateActivity(payload.details, payload.state);
+    if (payload) DiscordPresence.updateActivity(payload.details, payload.state);
 });
 
-app.on('before-quit', () => {
-    DiscordPresence.stop();
-});
-
+app.on('before-quit', () => DiscordPresence.stop());

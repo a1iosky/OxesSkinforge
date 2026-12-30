@@ -1,12 +1,11 @@
 {
   "name": "oxes-skinforge",
-  "version": "1.0.8",
+  "version": "1.1.0",
   "description": "OxeSNetwork Resmi Piksel Editörü",
   "main": "index.js",
   "author": "Kahya Tilki",
   "license": "MIT",
   "dependencies": {
-    "adm-zip": "^0.5.17",
     "electron-updater": "^6.8.11"
   },
   "scripts": {
@@ -27,7 +26,12 @@
     "files": [
       "**/*",
       "!dist/**",
-      "!.github/**"
+      "!.github/**",
+      "!icons/{OxeSMenu,OxeSLogo,dropper,fill,menubutton,openfile,pause,pen,play,select}.png",
+      "!fonts/**",
+      "!assets/site-kartlar-font/font/{Baloo2-Degisken,Baloo2-ExtraBold,Fredoka-*}.ttf",
+      "!assets/site-kartlar-font/kartlar/kart_{ametist,gri,kirmizi,pembe,sari,turkuaz,turuncu,yesil}_*.png",
+      "!assets/site-kartlar-font/kartlar/{kart_mavi_sag,kart_camgobegi_sol}.png"
     ],
     "win": {
       "target": "nsis",
@@ -40,7 +44,7 @@
     },
     "publish": {
       "provider": "github",
-      "owner": "a1ioski",
+      "owner": "a1iosky",
       "repo": "OxesSkinforge",
       "releaseType": "release"
     },

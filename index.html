@@ -2,173 +2,151 @@
 <html lang="tr">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>OxesSkinforge</title>
-    <script src="https://unpkg.com/skinview3d@3.0.0/bundles/skinview3d.bundle.js"></script>
+    <title>OxeS SkinForge</title>
     <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="evde">
     <div id="tabs-bar">
         <div id="tabs-list"></div>
-        <button id="btn-add-tab" title="Yeni Sekme Oluştur">+</button>
+        <button id="btn-add-tab" data-t="newTab">+</button>
+        <button id="btn-top-settings" class="icon-btn" data-t="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2.8"/><path d="M10.2 3h3.6l.6 2.6 1.9 1.1 2.6-.8 1.8 3.1-2 1.8v2.4l2 1.8-1.8 3.1-2.6-.8-1.9 1.1-.6 2.6h-3.6l-.6-2.6-1.9-1.1-2.6.8L3.300 15l2-1.800v-2.400l-2-1.800 1.800-3.100 2.600.800 1.900-1.100z"/></svg></button>
     </div>
 
     <div id="app">
-        <div id="left-sidebar">
+        <div id="left-sidebar" class="sidebar">
             <div class="sidebar-top">
-                <h3>Hazır Palet</h3>
-                <div id="color-palette"></div>
+                <h3 data-i="palette" data-t="paletteTip"></h3>
+                <div id="color-palette" class="swatches"></div>
+                <div id="recent-colors-box"><label data-i="recentColors"></label><div id="recent-colors" class="swatches"></div></div>
             </div>
-            
-            <div class="sidebar-v-splitter" title="Üst/Alt Boyutu Ayarla"></div>
-                <div class="sidebar-bottom color-picker-section">
-                <label style="color: #ccc;">Renk Seçici</label>
-                <div id="custom-color-picker">
-                    <canvas id="colorArea" width="208" height="130"></canvas>
-                    <canvas id="colorStrip" width="208" height="15"></canvas>
-                </div>
-                
-                <div id="currentColorDisplay" title="Aktif Renk"></div>
-                
-                <div class="opacity-container">
-                    <label style="color: #ccc;">Saydamlık</label>
-                    <input type="range" id="opacity-slider" min="0" max="100" value="100">
-                </div>
-                
-                <button id="addPresetBtn" title="Palete Ekle">+</button>
+            <div class="sidebar-v-splitter" data-yan="sol"></div>
+            <div class="sidebar-bottom">
+                <label data-i="picker"></label>
+                <div id="colorArea"><i id="area-mark"></i></div>
+                <div id="colorStrip"><i id="strip-mark"></i></div>
+                <div class="color-row"><div id="currentColorDisplay"><i id="color-fill"></i></div><input id="hex-input" maxlength="7" spellcheck="false" data-t="hex"></div>
+                <label class="row-label"><span data-i="opacity"></span><span id="opacity-val"></span></label>
+                <input type="range" id="opacity-slider" min="0" max="100" value="100">
+                <button id="addPresetBtn" class="btn" data-i="addPreset"></button>
             </div>
         </div>
 
         <div id="center-workspace">
             <div id="editor-container">
-                <div id="home-screen" class="hidden">
-                    <div id="panorama-scene">
-                        <div id="panorama-cube">
-                            <div class="pano-face pano-front"></div>
-                            <div class="pano-face pano-right"></div>
-                            <div class="pano-face pano-back"></div>
-                            <div class="pano-face pano-left"></div>
-                            <div class="pano-face pano-top"></div>
-                            <div class="pano-face pano-bottom"></div>
-                        </div>
-                    </div>
+                <div id="canvas-wrapper"><canvas id="skinCanvas"></canvas></div>
+                <canvas id="overlay"></canvas>
+                <div id="status-bar"><span id="st-pos"></span><span id="st-color"></span><span id="st-part"></span><b></b><span id="st-size"></span><span id="st-zoom"></span></div>
+                <div id="home-screen">
+                    <div id="panorama-scene"><div id="panorama-cube"><div class="pano-face pano-front"></div><div class="pano-face pano-right"></div><div class="pano-face pano-back"></div><div class="pano-face pano-left"></div><div class="pano-face pano-top"></div><div class="pano-face pano-bottom"></div></div></div>
                     <div class="home-content">
-                        <img id="home-main-logo" src="icons/oxes_logo.png" alt="OxeS Skinforge" style="width:112px;height:112px;object-fit:contain;border-radius:18px;box-shadow:0 8px 24px rgba(0,0,0,0.65);margin-bottom:20px;">
-                        <div class="home-buttons">
-                            <button id="btn-home-new" class="home-btn">Yeni Dosya</button>
-                            <button id="btn-home-open" class="home-btn">Dosya Aç</button>
-                        </div>
-                    </div>
-                    <input type="file" id="home-file-input" accept="image/*" style="display: none;">
-                </div>
-
-                <div id="canvas-wrapper">
-                    <canvas id="skinCanvas"></canvas>
-                    <canvas id="previewCanvas"></canvas>
-                    <div id="pixel-cursor"></div>
-                    <div id="selection-box">
-                        <div class="resize-handle tl" data-dir="tl"></div><div class="resize-handle t" data-dir="t"></div><div class="resize-handle tr" data-dir="tr"></div>
-                        <div class="resize-handle l" data-dir="l"></div><div class="resize-handle r" data-dir="r"></div>
-                        <div class="resize-handle bl" data-dir="bl"></div><div class="resize-handle b" data-dir="b"></div><div class="resize-handle br" data-dir="br"></div>
+                        <img id="home-main-logo" src="icons/oxes_logo.png" alt="OxeS SkinForge">
+                        <button id="btn-home-new" class="home-btn" data-i="newFile"></button>
+                        <button id="btn-home-open" class="home-btn" data-i="openFile"></button>
+                        <div id="recent" class="hidden"><h4 data-i="recent"></h4><div id="recent-list"></div></div>
+                        <p class="home-hint" data-i="drop"></p>
                     </div>
                 </div>
             </div>
 
             <div id="bottom-toolbar">
-                <button id="tool-brush" class="tool-btn active" title="Boya (B)"><img src="icons/pencil.png" alt="Pen"></button>
-                <button id="tool-eraser" class="tool-btn" title="Silgi (E)"><img src="icons/eraser.png" alt="Eraser"></button>
-                <button id="tool-fill" class="tool-btn" title="Kaplama (G)"><img src="icons/color_bucket.png" alt="Fill"></button>
-                <button id="tool-picker" class="tool-btn" title="Damlalık (V)"><img src="icons/drop.png" alt="Dropper"></button>
-                <button id="tool-select" class="tool-btn" title="Seç (M)"><img src="icons/secme.png" alt="Select"></button>
-                <div class="tool-separator"></div>
-                <button id="tool-mirror" class="tool-btn action-icon-btn" title="Aynala (Mirror)"><img src="icons/mirror.png" alt="Mirror"></button>
+                <button id="tool-brush" class="tool-btn" data-arac="brush" data-t="t_brush"><img src="icons/pencil.png" alt=""></button>
+                <button id="tool-eraser" class="tool-btn" data-arac="eraser" data-t="t_eraser"><img src="icons/eraser.png" alt=""></button>
+                <button id="tool-fill" class="tool-btn" data-arac="fill" data-t="t_fill"><img src="icons/color_bucket.png" alt=""></button>
+                <button id="tool-picker" class="tool-btn" data-arac="picker" data-t="t_picker"><img src="icons/drop.png" alt=""></button>
+                <i class="tool-separator"></i>
+                <button id="tool-select" class="tool-btn" data-arac="select" data-t="t_select"><img src="icons/secme.png" alt=""></button>
+                <button id="tool-free-select" class="tool-btn" data-arac="free-select" data-t="t_free-select"><img src="icons/lasso.svg" alt=""></button>
+                <button id="tool-magic-select" class="tool-btn" data-arac="magic-select" data-t="t_magic-select"><img src="icons/wand.svg" alt=""></button>
+                <i class="tool-separator"></i>
+                <button id="tool-symmetry" class="tool-btn" data-t="symmetry"><img src="icons/symmetry.svg" alt=""></button>
+                <button id="tool-mirror" class="tool-btn" data-t="mirror"><img src="icons/mirror.png" alt=""></button>
+                <i class="tool-separator"></i>
+                <div class="mini-btns">
+                    <button id="btn-undo" class="icon-btn" data-t="undo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5 4 9l4 4M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+                    <button id="btn-redo" class="icon-btn" data-t="redo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 5 4 4-4 4M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
+                    <button id="tool-adjust" class="icon-btn" data-t="hsTitle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
+                    <button id="btn-save" class="icon-btn" data-t="save"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4zM8 4v5h7V4M7 20v-7h10v7"/></svg></button>
+                    <button id="btn-fit" class="icon-btn" data-t="fit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+                    <button id="btn-clear" class="icon-btn" data-t="clear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button>
+                </div>
             </div>
         </div>
 
-        <div id="right-sidebar">
+        <div id="right-sidebar" class="sidebar">
             <div class="sidebar-top">
-                <h3>Araç Ayarları</h3>
-                <hr>
-                <div id="settings-brush" class="tool-settings active-settings">
-                    <label>Boyut: <span id="brush-size-val">1px</span></label>
-                    <input type="range" id="brush-size-slider" min="1" max="32" value="1">
-                    <label style="margin-top: 15px;">Fırça Şekli:</label>
-                    <!-- KARE DEĞİL, ESKİSİ GİBİ GENİŞ DİKDÖRTGEN BUTONLAR -->
-                    <div class="shape-toggles">
-                        <button class="shape-btn active" data-tool="brush" data-shape="square" title="Kare">
-                            <img src="icons/kare.png" alt="Kare">
-                        </button>
-                        <button class="shape-btn" data-tool="brush" data-shape="circle" title="Yuvarlak">
-                            <img src="icons/yuvarlak.png" alt="Yuvarlak">
-                        </button>
-                    </div>
+                <h3 id="tool-name"></h3>
+                <div data-panel="brush eraser">
+                    <label class="row-label"><span data-i="size"></span><span id="size-val"></span></label>
+                    <input type="range" id="size-slider" min="1" max="32" value="1">
+                    <div class="seg"><button class="seg-btn" data-shape="square" data-t="square"><img src="icons/kare.png" alt=""></button><button class="seg-btn" data-shape="circle" data-t="circle"><img src="icons/yuvarlak.png" alt=""></button></div>
                 </div>
-                <div id="settings-eraser" class="tool-settings">
-                    <label>Boyut: <span id="eraser-size-val">1px</span></label>
-                    <input type="range" id="eraser-size-slider" min="1" max="32" value="1">
-                    <label style="margin-top: 15px;">Silgi Şekli:</label>
-                    <div class="shape-toggles">
-                        <button class="shape-btn active" data-tool="eraser" data-shape="square" title="Kare">
-                            <img src="icons/kare.png" alt="Kare">
-                        </button>
-                        <button class="shape-btn" data-tool="eraser" data-shape="circle" title="Yuvarlak">
-                            <img src="icons/yuvarlak.png" alt="Yuvarlak">
-                        </button>
-                    </div>
+                <div data-panel="fill magic-select">
+                    <label data-i="fillType"></label>
+                    <div class="seg"><button class="seg-btn" data-fill="contiguous" data-i="contiguous"></button><button class="seg-btn" data-fill="global" data-i="all"></button></div>
                 </div>
-                <div id="settings-fill" class="tool-settings">
-                    <label>Doldurma Tipi:</label>
-                    <div class="fill-toggles">
-                        <button class="fill-btn active" data-fill="contiguous" title="Temas edenleri boyar">Bitişik</button>
-                        <button class="fill-btn" data-fill="global" title="Tüm o rengi değiştirir">Tümü</button>
-                    </div>
+                <p id="tool-info" class="info-text"></p>
+                <div id="sel-actions" class="seg">
+                    <button id="sel-flip-h" class="seg-btn" data-t="flipH"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M9 7 3 17h6zM15 7l6 10h-6z"/></svg></button><button id="sel-flip-v" class="seg-btn" data-t="flipV"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18M7 9l10-6v6zM7 15l10 6v-6z"/></svg></button><button id="sel-rotate" class="seg-btn" data-t="rotate"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6M20 4v7h-7"/></svg></button><button id="sel-delete" class="seg-btn" data-t="erase"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button>
                 </div>
-                <div id="settings-picker" class="tool-settings"><p class="info-text">Tıklanan pikselin rengini alır.</p></div>
-                <div id="settings-select" class="tool-settings"><p class="info-text">Sürükleyip alan seç, taşı veya sil (Del/Esc).</p></div>
-                
-
+                <p id="sel-info" class="info-text"></p>
             </div>
-
-            <div class="sidebar-v-splitter" title="Üst/Alt Boyutu Ayarla"></div>
-                <div class="sidebar-bottom three-d-panel">
+            <div class="sidebar-v-splitter" data-yan="sag"></div>
+            <div class="sidebar-bottom three-d-panel">
                 <div class="three-d-header">
-                    <button id="btn-toggle-3d" class="three-d-btn three-d-label">3D</button>
-                    <button id="btn-toggle-model" class="three-d-btn" title="Model Değiştir (İnce / Klasik)">
-                        <img src="icons/slim-classic.png" alt="Model">
-                    </button>
-                    <button id="btn-fullscreen-3d" class="three-d-btn fullscreen-logo" title="Tam Ekran">⛶</button>
+                    <button id="btn-toggle-3d" class="three-d-btn three-d-label" data-t="d3">3D</button>
+                    <button id="btn-toggle-model" class="three-d-btn" data-t="model"><img src="icons/slim-classic.png" alt=""><span id="model-ad"></span></button>
+                    <button id="btn-paint-3d" class="three-d-btn" data-t="paint3d"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 7v10l8 4 8-4V7zM4 7l8 4 8-4M12 11v10"/></svg><span data-i="paint"></span></button>
+                    <button id="btn-fullscreen-3d" class="three-d-btn" data-t="full"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span data-i="bigger"></span></button>
                 </div>
-                
-                <div id="model-3d-container" class="docked invisible">
-                    <button id="btn-toggle-animation" title="Animasyonu Durdur/Başlat">
-                        <img id="anim-icon" src="icons/play.png" alt="Play">
-                    </button>
-                    <button id="btn-close-fullscreen-3d" title="Tam Ekrandan Çık">X</button>
+                <div id="uc-ayar"><div class="seg small"><button class="seg-btn" data-katman="both" data-i="l_both"></button><button class="seg-btn" data-katman="inner" data-i="l_inner"></button><button class="seg-btn" data-katman="outer" data-i="l_outer"></button></div><div class="seg small"><button class="seg-btn" data-hareket="none" data-i="a_none"></button><button class="seg-btn" data-hareket="walk" data-i="a_walk"></button><button class="seg-btn" data-hareket="run" data-i="a_run"></button></div></div>
+                <div id="model-3d-container" class="hidden">
+                    <p id="uc-ipucu" class="hidden" data-i="paint3dHint"></p>
+                    <button id="btn-close-fullscreen-3d" class="btn" data-i="exitFull"></button>
                 </div>
+                <p id="uc-yok" class="info-text hidden" data-i="no3d"></p>
             </div>
         </div>
     </div>
 
-        <div id="new-canvas-modal" class="modal-overlay hidden">
-        <div class="modal-content modern-new-canvas">
-            <h2>Yeni Tuval</h2>
-            <div class="input-group">
-                <label for="canvas-width-input">Genişlik</label>
-                <div class="stepper-box custom-num-box"><input type="number" id="canvas-width-input" value="64" min="1" max="1024"><div class="num-adj-group"><button type="button" class="num-adj-btn minus" data-target="canvas-width-input" aria-label="Azalt">-</button><button type="button" class="num-adj-btn plus" data-target="canvas-width-input" aria-label="Arttır">+</button></div></div>
-            </div>
-            <div class="input-group">
-                <label for="canvas-height-input">Yükseklik</label>
-                <div class="stepper-box custom-num-box"><input type="number" id="canvas-height-input" value="64" min="1" max="1024"><div class="num-adj-group"><button type="button" class="num-adj-btn minus" data-target="canvas-height-input" aria-label="Azalt">-</button><button type="button" class="num-adj-btn plus" data-target="canvas-height-input" aria-label="Arttır">+</button></div></div>
-            </div>
-            <button id="create-canvas-btn">Oluştur</button>
-        </div>
+    <div id="hue-sat-card" class="modal-content wide hidden">
+        <div id="hs-drag-header" class="modal-header"><h2 data-i="hsTitle"></h2><button id="hs-close-btn" class="close-x" data-t="close">×</button></div>
+        <p id="hs-scope" class="info-text"></p>
+        <div class="hs-group"><div class="hs-label"><span data-i="hue"></span><span id="hs-hue-val"></span></div><input type="range" id="hs-hue" min="-180" max="180" value="0"></div><div class="hs-group"><div class="hs-label"><span data-i="vib"></span><span id="hs-vib-val"></span></div><input type="range" id="hs-vib" min="-100" max="100" value="0"></div><div class="hs-group"><div class="hs-label"><span data-i="dark"></span><span id="hs-dark-val"></span></div><input type="range" id="hs-dark" min="-100" max="100" value="0"></div><div class="hs-group"><div class="hs-label"><span data-i="alpha"></span><span id="hs-alpha-val"></span></div><input type="range" id="hs-alpha" min="-100" max="100" value="0"></div>
+        <div class="modal-footer"><button id="hs-reset-btn" class="btn" data-i="hsReset"></button><button id="hs-apply-btn" class="btn primary" data-i="apply"></button></div>
     </div>
 
-<script src="main.js"></script>
+    <div id="new-canvas-modal" class="modal-overlay hidden"><div class="modal-content">
+        <div class="modal-header"><h2 data-i="newCanvas"></h2><button class="close-x" data-kapat data-t="close">×</button></div>
+        <div class="seg small"><button class="seg-btn" data-olcu="64x64">64×64</button><button class="seg-btn" data-olcu="64x32">64×32</button><button class="seg-btn" data-olcu="128x128">128×128</button><button class="seg-btn" data-olcu="16x16">16×16</button></div>
+        <div class="input-group"><label for="canvas-width-input" data-i="width"></label><div class="num-box"><button data-adim="-1" data-hedef="canvas-width-input">−</button><input type="number" id="canvas-width-input" value="64" min="1" max="1024"><button data-adim="1" data-hedef="canvas-width-input">+</button></div></div><div class="input-group"><label for="canvas-height-input" data-i="height"></label><div class="num-box"><button data-adim="-1" data-hedef="canvas-height-input">−</button><input type="number" id="canvas-height-input" value="64" min="1" max="1024"><button data-adim="1" data-hedef="canvas-height-input">+</button></div></div>
+        <button id="create-canvas-btn" class="btn primary" data-i="create"></button>
+    </div></div>
 
-<div id="app-version-badge" style="position:fixed;right:10px;bottom:8px;font-size:12px;opacity:0.65;pointer-events:none;z-index:9999;font-family:monospace;">v...</div>
-<script>(function(){const el=document.getElementById("app-version-badge");const ver=(window.api&&window.api.appVersion)||(typeof require!=="undefined"&&(()=>{try{return require("electron").ipcRenderer.sendSync("get-app-version");}catch(e){return null;}})());if(el&&ver)el.textContent="v"+String(ver).replace(/^v/,"");})();</script>
+    <div id="clear-modal" class="modal-overlay hidden"><div class="modal-content">
+        <h2 data-i="clearAsk"></h2>
+        <div class="modal-footer"><button class="btn" data-kapat data-i="cancel"></button><button id="clear-yes" class="btn danger" data-i="clearYes"></button></div>
+    </div></div>
 
-    <div id="feature-update-toast" class="feature-toast hidden" role="status" aria-live="polite"></div>
+    <div id="global-settings-modal" class="modal-overlay hidden"><div class="modal-content wide">
+        <div class="modal-header"><h2 data-i="settings"></h2><button class="close-x" data-kapat data-t="close">×</button></div>
+        <div class="gs-tabs"><button class="gs-tab active" data-tab="general" data-i="g_general"></button><button class="gs-tab" data-tab="display" data-i="g_display"></button><button class="gs-tab" data-tab="shortcuts" data-i="g_keys"></button><button class="gs-tab" data-tab="info" data-i="g_info"></button></div>
+        <div class="gs-body">
+            <div class="gs-page active" data-page="general"><label class="gs-row"><span data-i="lang"></span><select id="gs-lang"><option value="tr">Türkçe</option><option value="en">English</option></select></label><label class="gs-row"><span data-i="discord"></span><input type="checkbox" id="gs-discord"></label><label class="gs-row"><span data-i="confirmClear"></span><input type="checkbox" id="gs-clear"></label></div>
+            <div class="gs-page" data-page="display"><label class="gs-row"><span data-i="theme"></span><select id="gs-theme"><option value="dark" data-i="th_dark">th_dark</option><option value="midnight" data-i="th_midnight">th_midnight</option><option value="slate" data-i="th_slate">th_slate</option><option value="warm" data-i="th_warm">th_warm</option></select></label><label class="gs-row"><span data-i="grid"></span><select id="gs-grid"><option value="off" data-i="gr_off">gr_off</option><option value="gray" data-i="gr_gray">gr_gray</option><option value="white" data-i="gr_white">gr_white</option><option value="black" data-i="gr_black">gr_black</option><option value="grid" data-i="gr_grid">gr_grid</option></select></label><label class="gs-row"><span data-i="parts"></span><input type="checkbox" id="gs-parts"></label></div>
+            <div class="gs-page" data-page="shortcuts"><p class="info-text" data-i="keyHint"></p><div id="gs-shortcuts-list"></div></div>
+            <div class="gs-page" data-page="info"><p><b>OxeS SkinForge</b> <span id="app-version"></span></p><p class="info-text" data-i="about"></p><h4 data-i="fixedKeys"></h4><p class="info-text pre" data-i="fixedList"></p></div>
+        </div>
+        <div class="modal-footer"><button id="gs-reset-btn" class="btn" data-i="reset"></button><button class="btn primary" data-kapat data-i="close"></button></div>
+    </div></div>
+
+    <div id="toast" class="hidden" role="status" aria-live="polite"></div>
+
+    <script src="lib/skinview3d.bundle.js"></script>
+    <script src="js/dil.js"></script>
+    <script src="js/ayarlar.js"></script>
+    <script src="js/skin.js"></script>
+    <script src="js/editor.js"></script>
+    <script src="js/uc.js"></script>
+    <script src="main.js"></script>
 </body>
 </html>

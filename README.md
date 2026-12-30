@@ -1,33 +1,47 @@
 # OxeS SkinForge
 
-**OxeSNetwork** icin gelistirilmis, acik kaynakli masaustu tabanli Minecraft skin ve doku editoru. Classic ve Slim modeller icin 3D onizleme, piksel duzenleme araclarini ve coklu sekme destegini bir araya getirir.
+**OxeSNetwork** için geliştirilen, açık kaynaklı Minecraft skin ve doku düzenleyici. Windows ve Linux'ta çalışır, internet gerekmez.
 
-## Indir ve kur
+## İndir ve kur
 
-### Windows
+En yeni sürüm: **[Releases sayfası](https://github.com/a1iosky/OxesSkinforge/releases/latest)**
 
-[↓ OxeS SkinForge Setup (.exe) indir](https://github.com/a1ioski/OxesSkinforge/releases/download/v1.0.1/OxeS-SkinForge-win.exe)
+**Windows:** `OxeS-SkinForge-win.exe` dosyasını indirip çalıştır. "Windows bilgisayarınızı korudu" derse **Ek bilgi → Yine de çalıştır**.
 
-1. Indirdigin `.exe` dosyasini calistir.
-2. Windows "Windows bilgisayarinizi korudu" derse **Ek bilgi -> Yine de calistir** secenegine bas.
-3. Kurulum adimlarini tamamlayip uygulamayi ac.
+**Linux:** `OxeS-SkinForge-linux.AppImage` dosyasını indir, çalıştırma izni ver (`chmod +x *.AppImage`) ve çift tıkla.
 
-### Linux
+Kurulu uygulama yeni sürümleri kendisi indirir.
 
-[↓ OxeS SkinForge (.AppImage) indir](https://github.com/a1ioski/OxesSkinforge/releases/download/v1.0.1/OxeS-SkinForge-linux.AppImage)
+## Neler var
 
-1. Indirdigin `.AppImage` dosyasina sag tiklayip **Ozellikler -> Izinler** altindan calistirma izni ver (veya terminalde `chmod +x *.AppImage` calistir).
-2. Dosyaya cift tiklayarak uygulamayi baslat.
+- Fırça, silgi, doldurma, damlalık; yarı saydam boyama, Shift ile düz çizgi
+- Üç seçim aracı: kutu (`M`), serbest (`Q`), renk (`W`). Ekle, çıkar, taşı, kopyala, kes, yapıştır, boyutlandır, çevir, döndür
+- Canlı 3D önizleme, klasik / ince kol, iç / dış katman, yürüme ve koşma
+- Doğrudan 3D modelin üstünde boyama
+- Simetri: bir kolu boyarken diğeri de boyanır
+- Renk, canlılık, karanlık ve saydamlık ayarı (`Ctrl+U`), istersen yalnız seçili yere
+- Piksel ızgarası ve skin bölge çizgileri, fare altındaki parçanın adı
+- Sekmeler, son açılanlar, sürükle bırak, kaydedilmeyen çizimleri kurtarma
+- Türkçe / İngilizce, dört tema, değiştirilebilir kısayollar
 
-## Kaynak Koddan Calistirma
+## Kaynaktan çalıştırma
 
 ```bash
-git clone [https://github.com/a1ioski/OxesSkinforge.git](https://github.com/a1ioski/OxesSkinforge.git)
+git clone https://github.com/a1iosky/OxesSkinforge.git
 cd OxesSkinforge
 npm install
 npm start
 ```
 
+| Dosya | İş |
+| --- | --- |
+| `index.js` | pencere, dosya pencereleri, güncelleme, Discord |
+| `main.js` | sekmeler, dosyalar, renk paneli, kısayollar |
+| `js/editor.js` | tuval, geri alma, seçim, araçlar |
+| `js/uc.js` | 3D önizleme ve 3D boyama |
+| `js/skin.js` | skin haritası (hangi piksel hangi parça) |
+| `js/ayarlar.js`, `js/dil.js` | ayarlar, yazılar |
+
 ## Lisans
 
-[MIT](LICENSE)
+[MIT](LICENSE). 3D önizleme: [skinview3d](https://github.com/bs-community/skinview3d) (MIT).
