@@ -14,7 +14,7 @@ const DILLER = {
         no3d: '3D sadece skin ölçülerinde çalışır (64×64, 64×32, 128×128).', paint3dHint: 'Modele tıkla: boya · Boşluktan ya da sağ tıkla sürükle: döndür',
         newCanvas: 'Yeni Tuval', width: 'Genişlik', height: 'Yükseklik', create: 'Oluştur', cancel: 'Vazgeç', skinSize: 'Skin',
         g_general: 'Genel', g_display: 'Görünüm', g_keys: 'Kısayollar', g_info: 'Bilgi', lang: 'Dil', discord: "Discord'da göster", confirmClear: 'Tuvali temizlerken sor', theme: 'Tema', th_dark: 'Koyu', th_midnight: 'Gece Mavisi', th_slate: 'Kömür Grisi', th_warm: 'Sıcak Koyu',
-        grid: 'Piksel ızgarası', gr_off: 'Kapalı', gr_white: 'Beyaz', gr_black: 'Siyah', gr_gray: 'Gri', gr_grid: 'Mavi', parts: 'Skin bölge çizgileri', reset: 'Varsayılana dön', close: 'Kapat', keyHint: 'Değiştirmek için tuşa tıkla, yeni tuşa bas. Backspace: kaldır.', keyPress: 'Tuşa bas…',
+        grid: 'Izgara', gr_off: 'Kapalı', gr_white: 'Beyaz', gr_black: 'Siyah', gr_gray: 'Gri', gr_grid: 'Mavi', parts: 'Skin bölge çizgileri', partsShort: 'Bölgeler', gridTip: 'Piksel ızgarasını aç / kapat', checker: 'Kareli zemin', checkerTip: 'Boş yerlerdeki kareli zemini aç / kapat', reset: 'Varsayılana dön', close: 'Kapat', keyHint: 'Değiştirmek için tuşa tıkla, yeni tuşa bas. Backspace: kaldır.', keyPress: 'Tuşa bas…',
         about: 'OxeSNetwork için Minecraft skin ve doku düzenleyici.', fixedKeys: 'Sabit tuşlar',
         fixedList: 'Ctrl+Z / Ctrl+Y: geri / ileri al\nCtrl+C / X / V: kopyala / kes / yapıştır\nCtrl+A: hepsini seç · Esc: seçimi bırak · Delete: sil\nCtrl+S: kaydet · Ctrl+Shift+S: farklı kaydet\nCtrl+N / O / W: yeni / aç / kapat\nCtrl+Shift+T: kapanan sekmeyi geri aç\nTekerlek: yakınlaş · Orta tuş veya Boşluk: kaydır',
         hsTitle: 'Renk ve Görünüm', hue: 'Renk', vib: 'Canlılık', dark: 'Karanlık', alpha: 'Saydamlık', hsAll: 'Bütün tuvale uygulanır', hsSel: 'Sadece seçili yere uygulanır', hsReset: 'Sıfırla', apply: 'Uygula',
@@ -38,7 +38,7 @@ const DILLER = {
         no3d: '3D works only with skin sizes (64×64, 64×32, 128×128).', paint3dHint: 'Click the model: paint · Drag empty space or right button: rotate',
         newCanvas: 'New Canvas', width: 'Width', height: 'Height', create: 'Create', cancel: 'Cancel', skinSize: 'Skin',
         g_general: 'General', g_display: 'Display', g_keys: 'Shortcuts', g_info: 'Info', lang: 'Language', discord: 'Show on Discord', confirmClear: 'Ask before clearing the canvas', theme: 'Theme', th_dark: 'Dark', th_midnight: 'Midnight', th_slate: 'Slate', th_warm: 'Warm Dark',
-        grid: 'Pixel grid', gr_off: 'Off', gr_white: 'White', gr_black: 'Black', gr_gray: 'Gray', gr_grid: 'Blue', parts: 'Skin part outlines', reset: 'Reset to defaults', close: 'Close', keyHint: 'Click a key to change it, then press the new one. Backspace: remove.', keyPress: 'Press a key…',
+        grid: 'Grid', gr_off: 'Off', gr_white: 'White', gr_black: 'Black', gr_gray: 'Gray', gr_grid: 'Blue', parts: 'Skin part outlines', partsShort: 'Parts', gridTip: 'Pixel grid on / off', checker: 'Checkered', checkerTip: 'Checkered background on / off', reset: 'Reset to defaults', close: 'Close', keyHint: 'Click a key to change it, then press the new one. Backspace: remove.', keyPress: 'Press a key…',
         about: 'Minecraft skin and texture editor for OxeSNetwork.', fixedKeys: 'Fixed keys',
         fixedList: 'Ctrl+Z / Ctrl+Y: undo / redo\nCtrl+C / X / V: copy / cut / paste\nCtrl+A: select all · Esc: drop selection · Delete: erase\nCtrl+S: save · Ctrl+Shift+S: save as\nCtrl+N / O / W: new / open / close\nCtrl+Shift+T: reopen closed tab\nWheel: zoom · Middle button or Space: pan',
         hsTitle: 'Color & Appearance', hue: 'Color', vib: 'Vibrance', dark: 'Darkness', alpha: 'Transparency', hsAll: 'Applies to the whole canvas', hsSel: 'Applies to the selection only', hsReset: 'Reset', apply: 'Apply',
@@ -52,7 +52,7 @@ const DILLER = {
 // Güncellemeden sonra bir kez gösterilen notlar
 const YENILIKLER = {
     '1.1.0': {
-        tr: ['Seçim araçları (M, Q, W) baştan yazıldı', 'Model üstünde 3D boyama', 'Simetri, ızgara ve bölge çizgileri', 'Son açılanlar ve kaydedilmeyeni kurtarma'],
+        tr: ['Seçim araçları (M, Q, W) baştan yazıldı', 'Model üstünde 3D boyama', 'Simetri, açılıp kapanan ızgara ve bölge çizgileri', 'Son açılanlar ve kaydedilmeyeni kurtarma'],
         en: ['Selection tools (M, Q, W) rewritten', 'Paint directly on the 3D model', 'Symmetry, grid and part outlines', 'Recent files and unsaved work recovery']
     }
 };

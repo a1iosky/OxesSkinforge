@@ -272,6 +272,7 @@ const TIK = {
     'sel-flip-h': () => secimDondur('yatay'), 'sel-flip-v': () => secimDondur('dikey'), 'sel-rotate': () => secimDondur('don'), 'sel-delete': secimSil,
     'clear-yes': () => { pencereKapat('clear-modal'); temizle(); }, 'create-canvas-btn': tuvalOlustur, 'hs-apply-btn': () => renkAyariKapat(true), 'hs-reset-btn': renkAyariSifirla, 'hs-close-btn': () => renkAyariKapat(false)
 };
+for (const b of $$('[data-gorunum]')) b.onclick = () => { gorunumDegistir(b.dataset.gorunum); b.blur(); };
 for (const k in TIK) $('#' + k).onclick = TIK[k];
 for (const b of $$('[data-shape]')) b.onclick = () => { firca[arac].shape = b.dataset.shape; aracPaneli(); };
 for (const b of $$('[data-fill]')) b.onclick = () => { yayilma[arac] = b.dataset.fill; aracPaneli(); };

@@ -2,7 +2,7 @@ const { ipcRenderer, clipboard, nativeImage, webUtils } = require('electron');
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const AYAR_YERI = 'oxes_skinforge_ayar_v3';
 const AYAR_ILK = {
-    lang: 'tr', theme: 'dark', discord: true, confirmClear: true, grid: 'gray', parts: true, view3d: true,
+    lang: 'tr', theme: 'dark', discord: true, confirmClear: true, grid: 'gray', parts: true, checker: true, view3d: true,
     keys: { brush: 'B', eraser: 'E', fill: 'G', picker: 'V', select: 'M', free: 'Q', magic: 'W', symmetry: 'S', mirror: '', adjust: 'Ctrl+U', grid: 'H', parts: 'J', view3d: 'T', fit: 'F', settings: '' }
 };
 const oku = (k, y) => { try { return JSON.parse(localStorage.getItem(k)) ?? y; } catch { return y; } };
@@ -16,14 +16,16 @@ function ayarUygula() {
     yaz(AYAR_YERI, ayar);
     document.documentElement.lang = ayar.lang;
     document.body.dataset.tema = ayar.theme;
-    const tus = { 'tool-brush': 'brush', 'tool-eraser': 'eraser', 'tool-fill': 'fill', 'tool-picker': 'picker', 'tool-select': 'select', 'tool-free-select': 'free', 'tool-magic-select': 'magic', 'tool-symmetry': 'symmetry', 'tool-mirror': 'mirror', 'btn-toggle-3d': 'view3d', 'btn-fit': 'fit', 'btn-top-settings': 'settings' };
+    document.body.classList.toggle('duz-zemin', !ayar.checker);
+    const tus = { 'tool-brush': 'brush', 'tool-eraser': 'eraser', 'tool-fill': 'fill', 'tool-picker': 'picker', 'tool-select': 'select', 'tool-free-select': 'free', 'tool-magic-select': 'magic', 'tool-symmetry': 'symmetry', 'tool-mirror': 'mirror', 'btn-toggle-3d': 'view3d', 'btn-fit': 'fit', 'btn-top-settings': 'settings' }, gor = { grid: 'grid', parts: 'parts' };
     const sabit = { 'btn-undo': 'Ctrl+Z', 'btn-redo': 'Ctrl+Y', 'btn-save': 'Ctrl+S', 'btn-add-tab': 'Ctrl+N' };
     for (const e of $$('[data-i]')) e.textContent = ceviri(e.dataset.i);
     for (const e of $$('[data-t]')) {
-        const k = sabit[e.id] || ayar.keys[tus[e.id]];
+        const k = sabit[e.id] || ayar.keys[tus[e.id] || gor[e.dataset.gorunum]];
         e.title = ceviri(e.dataset.t) + (k ? ` (${k})` : '');
         e.setAttribute('aria-label', ceviri(e.dataset.t));
     }
+    for (const e of $$('[data-gorunum]')) { const acik = e.dataset.gorunum === 'grid' ? ayar.grid !== 'off' : ayar[e.dataset.gorunum]; e.classList.toggle('active', acik); e.setAttribute('aria-pressed', acik); }
     ipcRenderer.send('discord-presence-enabled', ayar.discord);
     window.dispatchEvent(new Event('ayar'));
 }
